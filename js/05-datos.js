@@ -22,7 +22,7 @@
   KK.ESTILOS = { y2k: 'Y2K', cute: 'Cute', petite: 'Petite', grunge: 'Grunge', romantico: 'Romántico', elegante: 'Elegante', deportivo: 'Deportivo', basico: 'Básico' };
   KK.OCASIONES = { casual: 'Casual', estudio: 'Estudio o trabajo', salida: 'Salida', formal: 'Formal', deporte: 'Deporte' };
   KK.CLIMAS = { calido: 'Cálido', templado: 'Templado', frio: 'Frío', lluvia: 'Lluvia' };
-  KK.CARAS = { frente: 'Frente', espalda: 'Espalda', lado: 'Lateral o detalle' };
+  KK.CARAS = { frente: 'Frente' };
 
   // Guía de fotografía: qué mostrar según la prenda
   const plano = 'Extiéndela sobre una sábana o piso de un solo color que contraste. Foto desde arriba, sin sombra tuya.';

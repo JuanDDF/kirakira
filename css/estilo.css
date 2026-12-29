@@ -137,7 +137,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:28px;border:0;border-radiu
 .dialogo .ventana{max-height:calc(100dvh - 24px)}.dialogo .cuerpo{overflow-y:auto;overscroll-behavior:contain}.pie{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;padding:10px}
 .dialogo .mini{width:32px;height:28px;font-size:20px}
 .editor{display:grid;gap:16px}fieldset{border:2px groove var(--luz);margin:0;padding:12px;display:grid;gap:10px}legend{font:400 20px/1 Pixel,monospace;padding:0 6px}
-.tomas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.toma{display:grid;gap:4px;align-content:start;font-size:14px;line-height:1.35}.toma strong{font-size:15px}
+.tomas{display:grid;grid-template-columns:minmax(0,220px);justify-content:center;gap:12px}.toma{display:grid;gap:4px;align-content:start;font-size:14px;line-height:1.35}.toma strong{font-size:15px}
 .toma-foto{height:170px;border:0;background:var(--papel);box-shadow:var(--entra),0 0 0 1px var(--sombra);display:grid;place-items:center;padding:8px;width:100%}.toma-foto img{width:100%;height:100%;object-fit:contain}.toma-foto.ancha{height:240px}
 .ayuda{background:var(--suave);padding:0 12px;border:2px solid var(--sombra)}.ayuda summary{min-height:44px;display:flex;align-items:center;font-weight:800;cursor:pointer}.ayuda summary::before{content:"+";font:400 22px/1 Pixel;color:var(--acento);width:22px}.ayuda[open] summary::before{content:"-"}.ayuda[open]{padding-bottom:12px;display:grid}.ayuda ol,.pasos{padding-left:22px;display:grid;gap:8px;margin-bottom:10px}.ayuda textarea{margin-bottom:8px}
 .pasos{gap:16px}.pasos li::marker{font-family:Pixel;font-size:20px}.pasos .boton,.pasos textarea,.pasos .fichas{margin-top:8px}
@@ -148,8 +148,8 @@ input[type=range]::-moz-range-thumb{width:20px;height:28px;border:0;border-radiu
 
 /* ---------- Probador ---------- */
 .probador{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:20px;align-items:start}.lado{display:grid;gap:20px}
-.vestidor .figura{width:auto;height:min(62dvh,640px)}.espejo3d{perspective:1100px}#espejo{transform-style:preserve-3d;touch-action:none}
-.cara{position:absolute;inset:0}.cara.detras{transform:rotateY(180deg)}.delante .pieza{pointer-events:auto;cursor:grab}.pieza.elegida{filter:drop-shadow(0 0 2px var(--acento)) drop-shadow(0 0 5px var(--acento))}.pieza:focus-visible{outline-offset:0}
+.vestidor .figura{width:auto;height:min(62dvh,640px)}#espejo{touch-action:none}
+#espejo .pieza{pointer-events:auto;cursor:grab}.pieza.elegida{filter:drop-shadow(0 0 2px var(--acento)) drop-shadow(0 0 5px var(--acento))}.pieza:focus-visible{outline-offset:0}
 .giro{display:flex;align-items:center;gap:10px}.modelo{display:flex;align-items:center;gap:8px;font-weight:800}
 .perchero{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;max-height:380px;overflow-y:auto;padding:4px;align-items:start}
 .percha{position:relative;height:124px;padding:8px;border:0;background:var(--papel);box-shadow:var(--sale),0 0 0 1px var(--sombra)}.percha img{width:100%;height:100%;object-fit:contain}.percha[aria-pressed=true]{background:var(--suave);box-shadow:0 0 0 3px var(--acento)}.percha .sello{font-size:12px;top:4px;left:4px}
@@ -206,3 +206,23 @@ input[type=range]::-moz-range-thumb{width:20px;height:28px;border:0;border-radiu
 .elige{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));grid-auto-rows:92px;gap:8px;max-height:292px;overflow:auto;padding:4px}.elige .percha{height:auto;min-height:0}.toma-foto.ancha img{min-height:0}
 .recorte canvas{touch-action:none}
 @media (max-width:560px){.atajos{gap:2px}.atajos button{font-size:12.5px}.atajos span{padding:2px 3px}}
+
+/* Probador y clóset: acomodo */
+.utiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.utiles .boton{padding-inline:4px;gap:4px}
+.principales{display:grid;grid-template-columns:1fr 1fr;gap:10px}.principales .boton{min-height:52px;font-size:17px}
+.vestidor .modelo{justify-content:center}.solo-movil{display:none}
+@media(max-width:640px){
+  /* los botones pequeños van sobre el espejo y las dos acciones importantes quedan siempre a mano */
+  .vestidor .cuerpo{position:relative}.vestidor .giro{display:none}
+  .vestidor .figura{height:min(36dvh,380px)}.lado .pista{margin:0;font-size:13px}
+  .utiles{position:absolute;right:16px;top:16px;width:84px;grid-template-columns:1fr}.utiles .boton{min-height:44px;font-size:13px;flex-direction:column;padding:4px}.utiles .ico{display:none}
+  .vestidor .modelo{position:absolute;left:16px;top:16px;flex-direction:column;align-items:flex-start;gap:2px;font-size:13px}.vestidor .modelo select{max-width:96px;min-height:44px}
+  .principales{position:fixed;left:0;right:0;bottom:calc(68px + env(safe-area-inset-bottom));z-index:80;padding:10px 12px;background:var(--cara);box-shadow:inset 0 2px 0 var(--luz),0 -1px 0 var(--linea)}
+  .principales .boton{min-height:48px}
+  body:has(.principales){padding-bottom:170px}body:has(.principales) #aviso{bottom:164px}
+  .solo-movil{display:inline-flex}
+  .barra-closet>.acciones{display:grid;grid-template-columns:1fr 1fr;width:100%}.barra-closet>.acciones .boton{padding-inline:6px}
+  .barra-closet .busca{flex:1 1 150px}.barra-closet:not(.abierta) select{display:none}
+  .pestanas.grandes{display:grid;grid-template-columns:1fr 1fr;gap:4px;overflow:visible}.pestanas.grandes button{justify-content:center}
+  .pestanas:not(.grandes){mask-image:linear-gradient(90deg,#000 86%,#0000)}
+}

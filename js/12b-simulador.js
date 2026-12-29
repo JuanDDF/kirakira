@@ -90,7 +90,9 @@
   const TOPE = 508;
   const cuadro = (w, h) => { const c = KK.imagen.lienzo(w, h), g = KK.imagen.pincel(c); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); return [c, g]; };
   const preparar = async (piezas) => {
-    const real = !!KK.modeloActual(); const cuerpo = await KK.figuraALienzo([], { alto: 1800 }); const salen = [];
+    const real = !!KK.modeloActual();
+    // La muñeca va ya vestida para que el modelo copie el corte y el largo; tu foto va sola para no tapar tu cuerpo con recortes
+    const cuerpo = await KK.figuraALienzo(real ? [] : piezas, { alto: 1800 }); const salen = [];
     { const [c, g] = cuadro(300, TOPE), w = TOPE * 4 / 9; g.drawImage(cuerpo, (300 - w) / 2, 0, w, TOPE); salen.push(c); }
     // Con tu foto, una imagen extra va solo a la cara para que se parezca más a ti
     if (real) { const [c, g] = cuadro(457, TOPE); g.drawImage(cuerpo, 220, 30, 360, 400, 0, 0, 457, TOPE); salen.push(c); }
@@ -101,7 +103,7 @@
       salen.push(c);
     }
     const ropa = l.map((p) => `${TIPO[p.categoria] || 'garment'} "${p.nombre}"${p.colores?.length ? ` (colors ${p.colores.slice(0, 3).join(', ')})` : ''}`).join('; ');
-    const prompt = `${real ? 'Photorealistic full-body fashion photo of the same person shown in the first image. The second image is a close-up of their face: keep the same face, hairstyle, skin tone and body shape.' : 'Polished full-body fashion illustration of the same adult character shown in the first image, keeping the face, hairstyle and skin tone.'} They are fully dressed, wearing exactly the garments shown in the remaining reference images: ${ropa}. Replace the clothes from the first image. Match each garment's color, print, length and shape, with natural fabric folds and fit. One person only, standing, front view, head to shoes visible, plain light background, soft studio light, no text.`;
+    const prompt = `${real ? 'Photorealistic full-body fashion photo of the same person shown in the first image. The second image is a close-up of their face: keep the same face, hairstyle, skin tone and body shape.' : 'Polished full-body fashion illustration of the same adult character wearing the same outfit as in the first image. Keep the face, hairstyle and skin tone, and keep the silhouette, cut and length of every garment as drawn there.'} They are fully dressed, wearing exactly the garments shown in the remaining reference images: ${ropa}. ${real ? 'Replace the clothes from the first image. ' : ''}Match each garment's color, print, length, width and shape, with natural fabric folds and fit. Wide or full-length trousers stay wide and full-length, falling over the shoes. Do not tuck, cuff, shorten or restyle anything. One person only, standing, front view, head to shoes visible, plain light background, soft studio light, no text.`;
     const f = new FormData(); f.append('prompt', prompt);
     for (const [i, c] of salen.entries()) f.append('input_image_' + i, await KK.imagen.aBlob(c, 'image/jpeg', .92), i + '.jpg');
     return f;
