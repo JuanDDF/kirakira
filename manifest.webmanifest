@@ -1,0 +1,16 @@
+{
+  "name": "KiraKira 2002",
+  "short_name": "KiraKira",
+  "description": "Mi clóset y planeador de outfits",
+  "lang": "es",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#9fdcff",
+  "theme_color": "#1230b8",
+  "icons": [
+    { "src": "iconos/icono-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "iconos/icono-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "iconos/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
