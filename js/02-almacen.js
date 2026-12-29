@@ -34,8 +34,9 @@
         navigator.storage?.persist?.().catch(() => {}); // pide al navegador no borrar los datos
       },
       poner: (col, reg) => pedir(tienda('registros', 'readwrite').put(reg, col + '/' + reg.id)),
-      async ponerImagen(blob, id = KK.id('img')) { await pedir(tienda('imagenes', 'readwrite').put(blob, id)); return id; },
-      leerImagen: (id) => pedir(tienda('imagenes').get(id)),
+      // Se guardan los bytes y el tipo, no el Blob: Safari en iPhone a veces no logra guardar Blobs
+      async ponerImagen(blob, id = KK.id('img')) { const dato = { bytes: await blob.arrayBuffer(), tipo: blob.type }; await pedir(tienda('imagenes', 'readwrite').put(dato, id)); return id; },
+      async leerImagen(id) { const d = await pedir(tienda('imagenes').get(id)); return d && !(d instanceof Blob) ? new Blob([d.bytes], { type: d.tipo }) : d; }, // las fotos antiguas siguen como Blob
       async url(id) {
         if (!urls.has(id)) { const b = await this.leerImagen(id); if (!b) return ''; urls.set(id, URL.createObjectURL(b)); }
         return urls.get(id);
