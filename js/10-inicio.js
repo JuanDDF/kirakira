@@ -6,7 +6,7 @@
 {
   const KK = window.KK; const { esc } = KK;
   KK.vistas = KK.vistas || {};
-  const st = { ocasion: '', vuelta: 0, cual: 0, editando: false, looks: [] };
+  const st = { ocasion: '', estilo: '', color: '', clima: '', vuelta: 0, cual: 0, editando: false, looks: [] };
 
   const TIPOS = {
     vinilo: { n: 'Vinilo del momento', i: 'disco' }, nota: { n: 'Nota o poema', i: 'nota' }, pendientes: { n: 'Lista', i: 'lista' }, foto: { n: 'Cuadro', i: 'foto' },
@@ -30,7 +30,8 @@
   };
 
   const fechaLarga = () => { const s = new Date().toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long' }); return s[0].toUpperCase() + s.slice(1); };
-  const calcular = () => { st.looks = KK.recomendar({ ocasion: st.ocasion, semilla: KK.fecha() + st.vuelta }); st.cual = Math.min(st.cual, Math.max(0, st.looks.length - 1)); };
+  const climaUsado = () => st.clima || KK.climaHoy()?.clave || KK.ajustes().clima;
+  const calcular = () => { st.looks = KK.recomendar({ ocasion: st.ocasion, estilo: st.estilo, color: st.color, clima: climaUsado(), humedo: !st.clima && !!KK.climaHoy()?.humedo, semilla: KK.fecha() + st.vuelta }); st.cual = Math.min(st.cual, Math.max(0, st.looks.length - 1)); };
 
   KK.vistas.inicio = {
     titulo: 'Inicio',
@@ -40,7 +41,8 @@
       const cromo = '<svg class="cromo" viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="cr" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".28" stop-color="var(--fondo)"/><stop offset=".46" stop-color="var(--barra)"/><stop offset=".54" stop-color="#fff"/><stop offset=".74" stop-color="var(--barra2)"/><stop offset="1" stop-color="#fff"/></linearGradient></defs><path d="M100 4C106 62 138 94 196 100C138 106 106 138 100 196C94 138 62 106 4 100C62 94 94 62 100 4Z" fill="url(#cr)" stroke="#fff" stroke-width="4"/><path d="M96 40C94 70 82 86 58 94" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/><circle cx="152" cy="40" r="13" fill="url(#cr)" stroke="#fff" stroke-width="3"/><circle cx="172" cy="66" r="6" fill="url(#cr)" stroke="#fff" stroke-width="2"/></svg>';
       const atajos = `<div class="atajos">${[['agregar-prenda', 'mas', 'Agregar prenda', {}], ['foto-nueva', 'camara', 'Subir mi look', {}], ['ir', 'probador', 'Armar un look', { v: 'probador' }], ['ir-seccion', 'bolsa', 'Futuras compras', { s: 'deseos' }], ['ir-seccion', 'mariposa', 'Inspiración', { s: 'inspiracion' }]].map(([ac, ic, n, dt]) => `<button type="button" data-accion="${ac}" ${Object.entries(dt).map(([k, v]) => `data-${k}="${v}"`).join(' ')}>${KK.icono(ic, 64)}<span>${n}</span></button>`).join('')}</div>`;
       const looks = l ? `<div class="look"><div class="escenario">${KK.figura(l.piezas, { clase: 'grande' })}</div><div class="look-datos"><p class="porque">${esc(l.porque)}</p><ul class="lleva">${l.piezas.map((x) => KK.prenda(x.prenda)).map((p) => `<li><button type="button" data-accion="ver-prenda" data-id="${esc(p.id)}"><img alt="" data-ref="${esc(p.fotos.frente)}"><span>${esc(p.nombre)}</span></button></li>`).join('')}</ul><div class="acciones">${KK.boton('Me lo pongo hoy', 'usar-look', { clase: 'principal', icono: 'favoritos' })}${KK.boton('Ajustarlo', 'probar-look', { icono: 'probador' })}${KK.boton('Guardar', 'guardar-look', { icono: 'guardar' })}</div></div></div><div class="opciones-look">${st.looks.map((x, i) => `<button type="button" data-accion="elegir-look" data-i="${i}" aria-pressed="${i === st.cual}" aria-label="Look ${i + 1}">${KK.figura(x.piezas)}</button>`).join('')}${KK.boton('Otros tres', 'otros-looks', { icono: 'dado' })}</div>` : KK.vacio('closet', 'Falta ropa para armar un look', 'Con una blusa y un pantalón, falda o jean ya puedo recomendarte algo.', KK.boton('Agregar prenda', 'agregar-prenda', { clase: 'principal', icono: 'mas' }));
-      const filtros = `<div class="filtros"><label>Hoy es para <select data-cambio="ocasion"><option value="">lo que sea</option>${Object.entries(KK.OCASIONES).map(([k, v]) => `<option value="${k}" ${st.ocasion === k ? 'selected' : ''}>${v.toLowerCase()}</option>`).join('')}</select></label><label>con clima <select data-cambio="clima">${Object.entries(KK.CLIMAS).map(([k, v]) => `<option value="${k}" ${a.clima === k ? 'selected' : ''}>${v.toLowerCase()}</option>`).join('')}</select></label></div>`;
+      const sel = (c, t, o, v, todo) => `<label>${t}<select data-cambio="${c}">${todo ? `<option value="">${todo}</option>` : ''}${Object.entries(o).map(([k, n]) => `<option value="${k}" ${v === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`;
+      const filtros = `${KK.franjaClima()}<div class="filtros">${sel('ocasion', 'Para', KK.OCASIONES, st.ocasion, 'Lo que sea')}${sel('clima', 'Clima', KK.CLIMAS, climaUsado())}${sel('estilo', 'Estilo', KK.ESTILOS, st.estilo, 'Todos')}${sel('color', 'Color', KK.FAMILIAS, st.color, 'Cualquiera')}</div><div class="acciones">${KK.boton(a.paleta ? 'Paleta: ' + KK.PALETAS[a.paleta].n.split(' ')[0] : 'Mi colorimetría', 'colorimetria', { icono: 'paleta' })}</div>`;
       return `<div class="inicio"><div class="portada" >${a.portada ? `<img alt="" data-ref="${esc(a.portada)}">` : ''}${a.portada ? '' : cromo}${saludo}${atajos}</div>${KK.ventana({ titulo: 'Qué me pongo hoy', icono: 'brillo', clase: 'hoy-look', cuerpo: filtros + looks })}
       <div class="bloques${st.editando ? ' editando' : ''}">${a.bloques.map((b, i) => bloqueHTML(b, i, a.bloques.length)).join('')}</div>
       <div class="acciones centro">${st.editando ? Object.entries(TIPOS).map(([k, t]) => KK.boton(t.n, 'nuevo-bloque', { icono: t.i, data: { tipo: k } })).join('') + KK.boton(a.portada ? 'Cambiar portada' : 'Poner portada', 'poner-portada', { icono: 'foto' }) + (a.portada ? KK.boton('Quitar portada', 'quitar-portada') : '') + KK.boton('Listo', 'editar-inicio', { clase: 'principal' }) : KK.boton('Personalizar esta página', 'editar-inicio', { icono: 'paleta' })}</div></div>`;
@@ -52,7 +54,7 @@
     'elegir-look': (el) => { st.cual = +el.dataset.i; KK.repintar(); },
     'otros-looks': () => { st.vuelta++; st.cual = 0; KK.repintar(); },
     'probar-look': () => KK.abrirProbador({ piezas: st.looks[st.cual].piezas }),
-    'guardar-look': async () => { const l = st.looks[st.cual]; await KK.almacen.guardar('outfits', { id: KK.id('o'), nombre: 'Look del ' + new Date().toLocaleDateString('es', { day: 'numeric', month: 'short' }), piezas: l.piezas, ocasion: st.ocasion, clima: KK.ajustes().clima }); KK.aviso('Outfit guardado'); },
+    'guardar-look': async () => { const l = st.looks[st.cual]; await KK.almacen.guardar('outfits', { id: KK.id('o'), nombre: 'Look del ' + new Date().toLocaleDateString('es', { day: 'numeric', month: 'short' }), piezas: l.piezas, ocasion: st.ocasion, clima: climaUsado() }); KK.aviso('Outfit guardado'); },
     'usar-look': async () => { const f = KK.fecha(); const antes = KK.almacen.uno('agenda', f); await KK.almacen.guardar('agenda', { id: f, piezas: st.looks[st.cual].piezas, usado: true, borrado: false }); KK.aviso('Anotado en tu agenda de hoy', 'ok', () => (antes ? KK.almacen.guardar('agenda', antes) : KK.almacen.tirar('agenda', KK.almacen.uno('agenda', f)))); },
     'look-con': (el) => { const [l] = KK.recomendar({ fija: el.dataset.id, semilla: Math.random(), cuantos: 1 }); if (l) KK.abrirProbador({ piezas: l.piezas }); else KK.aviso('Faltan prendas para completar ese look', 'error'); },
     'girar-disco': (el) => el.classList.toggle('gira'),
@@ -75,7 +77,8 @@
   document.addEventListener('change', (e) => {
     const t = e.target;
     if (t.dataset.cambio === 'ocasion') { st.ocasion = t.value; st.cual = 0; KK.repintar(); }
-    if (t.dataset.cambio === 'clima') KK.ajustar({ clima: t.value }).catch(KK.reportar);
+    if (t.dataset.cambio === 'clima') { st.clima = t.value; st.cual = 0; KK.ajustar({ clima: t.value }).catch(KK.reportar); KK.repintar(); }
+    if (t.dataset.cambio === 'estilo' || t.dataset.cambio === 'color') { st[t.dataset.cambio] = t.value; st.cual = 0; KK.repintar(); }
     if (t.dataset.pend) cambiarBloque(t.dataset.pend, (b) => ({ items: b.items.map((x, i) => (i === +t.dataset.i ? { ...x, ok: t.checked } : x)) })).catch(KK.reportar);
     if (t.dataset.nota) cambiarBloque(t.dataset.nota, () => ({ texto: t.value })).catch(KK.reportar);
   });

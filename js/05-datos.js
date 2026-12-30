@@ -21,6 +21,9 @@
   KK.ZONAS = { cabeza: ['Cabeza', [136, 36, 128]], ojos: ['Ojos', [152, 108, 96]], orejas: ['Orejas', [140, 120, 120]], cuello: ['Cuello', [166, 178, 68]], cintura: ['Cintura', [154, 338, 92]], manos: ['Manos', [84, 408, 44]] };
   KK.ESTILOS = { y2k: 'Y2K', cute: 'Cute', petite: 'Petite', grunge: 'Grunge', romantico: 'Romántico', elegante: 'Elegante', deportivo: 'Deportivo', basico: 'Básico' };
   KK.OCASIONES = { casual: 'Casual', estudio: 'Estudio o trabajo', salida: 'Salida', formal: 'Formal', deporte: 'Deporte' };
+  KK.LARGOS = { corto: 'Corto', medio: 'A media pierna', largo: 'Largo' };
+  KK.TELAS = { algodon: 'Algodón', lino: 'Lino', denim: 'Denim', punto: 'Lana o punto', cuero: 'Cuero', seda: 'Seda o satín', sintetico: 'Sintético' };
+  KK.CON_LARGO = ['vestidos', 'faldas', 'pantalones', 'jeans', 'chaquetas'];
   KK.CLIMAS = { calido: 'Cálido', templado: 'Templado', frio: 'Frío', lluvia: 'Lluvia' };
   KK.CARAS = { frente: 'Frente' };
 
@@ -53,7 +56,7 @@
   /* ---------- Ajustes ---------- */
   const BASE = {
     id: 'general', nombreApp: 'KiraKira 2002', nombre: '', saludo: 'Hola de nuevo', tema: 'cielo', colores: {}, fondo: '', portada: '', sonidos: false, muestras: true,
-    clima: 'templado', muneca: { piel: 'media', pelo: 'negro', peinado: 'bob' }, modelo: 'muneca', modelos: [], ultimoRespaldo: 0,
+    clima: 'templado', paleta: '', muneca: { piel: 'media', pelo: 'negro', peinado: 'bob' }, modelo: 'muneca', modelos: [], ultimoRespaldo: 0,
     bloques: [
       { id: 'b1', tipo: 'vinilo', ancho: 1, titulo: '', artista: '', enlace: '', foto: '' },
       { id: 'b2', tipo: 'semana', ancho: 1 },

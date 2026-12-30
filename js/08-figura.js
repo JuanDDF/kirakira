@@ -47,7 +47,12 @@
   };
 
   KK.tarjetaPrenda = (p, { accion = 'ver-prenda', extra = '' } = {}) => `<article class="prenda${p.estado === 'lavanderia' ? ' lavando' : ''}"><button type="button" class="prenda-foto" data-accion="${accion}" data-id="${esc(p.id)}" aria-label="${esc(p.nombre)}"><img loading="lazy" alt="" data-ref="${esc(p.fotos.frente)}"></button><div class="prenda-pie"><span class="prenda-nombre">${esc(p.nombre)}</span><button type="button" class="soloico" data-accion="amar-prenda" data-id="${esc(p.id)}" aria-pressed="${!!p.favorito}" aria-label="Favorita">${KK.icono(p.favorito ? 'favoritos' : 'corazon', 20)}</button></div>${p.estado === 'deseo' ? '<span class="sello">Por comprar</span>' : p.estado === 'lavanderia' ? '<span class="sello">En lavandería</span>' : ''}${extra}</article>`;
-  KK.tarjetaOutfit = (o, { accion = 'ver-outfit' } = {}) => `<article class="outfit"><button type="button" class="outfit-foto" data-accion="${accion}" data-id="${esc(o.id)}" aria-label="${esc(o.nombre)}">${KK.figura(o.piezas)}</button><div class="prenda-pie"><span class="prenda-nombre">${esc(o.nombre)}</span><button type="button" class="soloico" data-accion="amar-outfit" data-id="${esc(o.id)}" aria-pressed="${!!o.favorito}" aria-label="Favorito">${KK.icono(o.favorito ? 'favoritos' : 'corazon', 20)}</button></div></article>`;
+  // Si el look ya tiene foto generada o subida, se muestra esa, con sus prendas en miniatura
+  const fotoOutfit = (o) => {
+    const ref = KK.simulacionParecida?.(o.piezas)?.refs[0] || o.fotosIA?.[0]; if (!ref) return KK.figura(o.piezas);
+    return `<img class="con-foto" loading="lazy" alt="" data-ref="${esc(ref)}"><span class="minis">${o.piezas.map((x) => KK.prenda(x.prenda)).filter(Boolean).slice(0, 6).map((p) => `<img alt="" title="${esc(p.nombre)}" data-ref="${esc(p.fotos.frente)}">`).join('')}</span>`;
+  };
+  KK.tarjetaOutfit = (o, { accion = 'ver-outfit' } = {}) => `<article class="outfit"><button type="button" class="outfit-foto" data-accion="${accion}" data-id="${esc(o.id)}" aria-label="${esc(o.nombre)}">${fotoOutfit(o)}</button><div class="prenda-pie"><span class="prenda-nombre">${esc(o.nombre)}</span><button type="button" class="soloico" data-accion="amar-outfit" data-id="${esc(o.id)}" aria-pressed="${!!o.favorito}" aria-label="Favorito">${KK.icono(o.favorito ? 'favoritos' : 'corazon', 20)}</button></div></article>`;
 
   KK.acciones['amar-prenda'] = async (el) => { const p = KK.prenda(el.dataset.id); await KK.almacen.guardar('prendas', { ...p, favorito: !p.favorito }); };
   KK.acciones['amar-outfit'] = async (el) => { const o = KK.almacen.uno('outfits', el.dataset.id); await KK.almacen.guardar('outfits', { ...o, favorito: !o.favorito }); };

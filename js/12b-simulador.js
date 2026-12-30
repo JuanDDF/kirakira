@@ -8,12 +8,21 @@
    ===================================================================== */
 {
   const KK = window.KK; const { esc, $, $$ } = KK; const A = KK.almacen;
-  const CALIDAD = { rapida: 'Rápida (más de 50 al día)', detallada: 'Detallada (unas 4 al día)' };
+  const CALIDAD = { rapida: 'Rápida (gasta poco)', detallada: 'Detallada (gasta unas 14 veces más)' };
   const ERRORES = {
     clave: 'La clave no coincide con la de tu servidor.', 'sin-clave': 'Al servidor le falta el secreto CLAVE (mínimo 12 caracteres).', 'sin-ai': 'Al servidor le falta el binding de Workers AI con el nombre AI.',
     cupo: 'Se acabó el cupo gratuito de hoy. Vuelve a las 7 p. m. de Colombia, cuando se renueva.', filtro: 'El filtro del modelo rechazó la imagen. Prueba con otra foto o con otras prendas.', tamano: 'Las fotos pesan demasiado.', vacio: 'El modelo no devolvió una imagen. Inténtalo otra vez.',
   };
   const TIPO = { tops: 'top', pantalones: 'trousers', jeans: 'jeans', faldas: 'skirt or shorts', vestidos: 'dress', chaquetas: 'jacket worn open over the top', zapatos: 'shoes', bolsos: 'bag', accesorios: 'accessory' };
+
+  const LARGO = { corto: 'short length, above the knee', medio: 'midi length, between knee and mid-calf', largo: 'full length, down to the ankles' };
+  const TELA = { algodon: 'cotton', lino: 'linen', denim: 'denim', punto: 'knit wool', cuero: 'leather', seda: 'silk satin', sintetico: 'synthetic fabric' };
+
+  /* ---------- Medidor de cupo (estimado, cuenta lo generado en este dispositivo) ---------- */
+  const CUPO = 10000, COSTO = { rapida: 130, detallada: 1800 };
+  const gastado = () => { const c = KK.local.leer('cupo', null); return c && c.dia === new Date().toISOString().slice(0, 10) ? c.n : 0; };
+  const gastar = (n) => KK.local.poner('cupo', { dia: new Date().toISOString().slice(0, 10), n: Math.min(CUPO, gastado() + n) });
+  KK.medidorCupo = () => { const q = CUPO - gastado(); return `<div class="cupo"><span>Cupo de hoy: ${Math.round(q / CUPO * 100)} % libre</span><meter min="0" max="${CUPO}" value="${q}"></meter><small>Te alcanza para unas ${Math.floor(q / COSTO.rapida)} rápidas o ${Math.floor(q / COSTO.detallada)} detalladas. Es un estimado de este celular. Se renueva a las 7 p. m.</small></div>`; };
 
   /* ---------- Huella y memoria ---------- */
   const resumen = (s) => { let a = 0xdeadbeef, b = 0x41c6ce57; for (const c of s) { const n = c.codePointAt(0); a = Math.imul(a ^ n, 2654435761); b = Math.imul(b ^ n, 1597334677); } a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909); return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36); };
@@ -102,7 +111,7 @@
       for (const [i, p] of g0.entries()) { const im = await KK.imagen.cargar(await A.url(p.fotos.frente)); const k = Math.min((cw - 16) / im.naturalWidth, (ch - 16) / im.naturalHeight), w = im.naturalWidth * k, a = im.naturalHeight * k; g.drawImage(im, (i % col) * cw + (cw - w) / 2, Math.floor(i / col) * ch + (ch - a) / 2, w, a); }
       salen.push(c);
     }
-    const ropa = l.map((p) => `${TIPO[p.categoria] || 'garment'} "${p.nombre}"${p.colores?.length ? ` (colors ${p.colores.slice(0, 3).join(', ')})` : ''}`).join('; ');
+    const ropa = l.map((p) => `${TIPO[p.categoria] || 'garment'} "${p.nombre}"${p.colores?.length ? ` (colors ${p.colores.slice(0, 3).join(', ')})` : ''}${p.tela ? `, made of ${TELA[p.tela]}` : ''}${p.largo ? `, ${LARGO[p.largo]}` : ''}`).join('; ');
     const prompt = `${real ? 'Photorealistic full-body fashion photo of the same person shown in the first image. The second image is a close-up of their face: keep the same face, hairstyle, skin tone and body shape.' : 'Polished full-body fashion illustration of the same adult character wearing the same outfit as in the first image. Keep the face, hairstyle and skin tone, and keep the silhouette, cut and length of every garment as drawn there.'} They are fully dressed, wearing exactly the garments shown in the remaining reference images: ${ropa}. ${real ? 'Replace the clothes from the first image. ' : ''}Match each garment's color, print, length, width and shape, with natural fabric folds and fit. Wide or full-length trousers stay wide and full-length, falling over the shoes. Do not tuck, cuff, shorten or restyle anything. One person only, standing, front view, head to shoes visible, plain light background, soft studio light, no text.`;
     const f = new FormData(); f.append('prompt', prompt);
     for (const [i, c] of salen.entries()) f.append('input_image_' + i, await KK.imagen.aBlob(c, 'image/jpeg', .92), i + '.jpg');
@@ -121,7 +130,7 @@
       if (!KK.EN_CLAUDE) $('[data-con]', d).onclick = () => { d.close(); KK.ir('ajustes'); setTimeout(() => $('#sim-url')?.focus(), 80); }; return;
     }
     const real = !!KK.modeloActual();
-    const d = KK.dialogo({ titulo: 'Simular este look', icono: 'camara', ancho: 480, cuerpo: `<div data-zona>${KK.fichas('cal', CALIDAD, [KK.local.leer('calidad', 'rapida')], true)}<p>${real ? 'Se envían tu foto y las prendas a tu servidor de Cloudflare.' : 'Vas a simular sobre la muñeca. Para verte tú, agrega tu foto en Ajustes y elígela en "Sobre".'}</p><p class="pista">Queda guardada: la próxima vez que armes este look aparece al instante y sin gastar cupo.</p></div>`, pie: '<button type="button" class="boton" data-subir>Subir mi foto</button><button type="button" class="boton" data-mano>Con Gemini o ChatGPT</button><button type="button" class="boton principal" data-ok>Simular</button>' });
+    const d = KK.dialogo({ titulo: 'Simular este look', icono: 'camara', ancho: 480, cuerpo: `<div data-zona>${KK.fichas('cal', CALIDAD, [KK.local.leer('calidad', 'rapida')], true)}${KK.medidorCupo()}<p>${real ? 'Se envían tu foto y las prendas a tu servidor de Cloudflare.' : 'Vas a simular sobre la muñeca. Para verte tú, agrega tu foto en Ajustes y elígela en "Sobre".'}</p><p class="pista">Queda guardada: la próxima vez que armes este look aparece al instante y sin gastar cupo.</p></div>`, pie: '<button type="button" class="boton" data-subir>Subir mi foto</button><button type="button" class="boton" data-mano>Con Gemini o ChatGPT</button><button type="button" class="boton principal" data-ok>Simular</button>' });
     $('[data-subir]', d).onclick = () => { d.close(); KK.subirFotoLook(piezas, id); };
     $('[data-mano]', d).onclick = () => { d.close(); KK.acciones.estudio(); };
     $('[data-ok]', d).onclick = async (e) => {
@@ -130,9 +139,10 @@
       const zona = $('[data-zona]', d), previo = zona.innerHTML; zona.innerHTML = '<div class="revelando" role="status"><i></i><p>Revelando tu foto. Puedes cerrar esta ventana: te aviso cuando esté.</p></div>';
       try {
         const r = await llamar({ method: 'POST', body: await preparar(piezas), headers: { 'X-Calidad': cal } });
+        gastar(COSTO[cal]);
         await KK.guardarSimulacion(piezas, await A.guardarImagen(await aImagen(r.image)), id);
         const abierta = d.open; if (abierta) { d.close(); KK.verSimulacion(id); } else KK.aviso('Tu simulación está en Favoritos');
-      } catch (x) { KK.reportar(x); if (d.open) { zona.innerHTML = previo; $('[data-ok]', d).disabled = false; $('[data-mano]', d).disabled = false; } } finally { ocupado = false; }
+      } catch (x) { if (x.message === ERRORES.cupo) gastar(CUPO); KK.reportar(x); if (d.open) { zona.innerHTML = previo; $('[data-ok]', d).disabled = false; $('[data-mano]', d).disabled = false; } } finally { ocupado = false; }
     };
   };
 
@@ -151,7 +161,7 @@
 
   KK.ventanaGenerador = () => {
     const c = conexion();
-    return KK.ventana({ titulo: 'Simulador con IA', icono: 'camara', cuerpo: KK.EN_CLAUDE ? '<p>Dentro de Claude no se puede conectar un generador. Funciona en tu copia publicada en GitHub Pages; aquí puedes traer las fotos hechas en Gemini o ChatGPT.</p>' : `<p>Conecta tu servidor gratuito de Cloudflare. Los pasos están en LEEME.md.</p>${KK.campo('sim-url', 'Dirección del servidor', c.url, 'type="url" placeholder="https://kirakira.tu-usuario.workers.dev" autocomplete="off"')}${KK.campo('sim-clave', 'Clave', c.clave, 'type="password" autocomplete="off"')}<div class="acciones">${KK.boton('Crear clave', 'sim-crear')}${KK.boton('Copiar clave', 'sim-copiar')}${KK.boton('Guardar y probar', 'sim-probar', { clase: 'principal' })}</div><p class="pista">Ambas quedan solo en este dispositivo y no van en el respaldo.</p>` });
+    return KK.ventana({ titulo: 'Simulador con IA', icono: 'camara', cuerpo: KK.EN_CLAUDE ? '<p>Dentro de Claude no se puede conectar un generador. Funciona en tu copia publicada en GitHub Pages; aquí puedes traer las fotos hechas en Gemini o ChatGPT.</p>' : `${KK.medidorCupo()}<p>Conecta tu servidor gratuito de Cloudflare. Los pasos están en LEEME.md.</p>${KK.campo('sim-url', 'Dirección del servidor', c.url, 'type="url" placeholder="https://kirakira.tu-usuario.workers.dev" autocomplete="off"')}${KK.campo('sim-clave', 'Clave', c.clave, 'type="password" autocomplete="off"')}<div class="acciones">${KK.boton('Crear clave', 'sim-crear')}${KK.boton('Copiar clave', 'sim-copiar')}${KK.boton('Guardar y probar', 'sim-probar', { clase: 'principal' })}</div><p class="pista">Ambas quedan solo en este dispositivo y no van en el respaldo.</p>` });
   };
   const apuntar = () => KK.local.poner('generador', { url: $('#sim-url').value.trim(), clave: $('#sim-clave').value.trim() });
   Object.assign(KK.acciones, {

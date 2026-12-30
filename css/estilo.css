@@ -226,3 +226,10 @@ input[type=range]::-moz-range-thumb{width:20px;height:28px;border:0;border-radiu
   .pestanas.grandes{display:grid;grid-template-columns:1fr 1fr;gap:4px;overflow:visible}.pestanas.grandes button{justify-content:center}
   .pestanas:not(.grandes){mask-image:linear-gradient(90deg,#000 86%,#0000)}
 }
+
+/* v1.6 · clima, colorimetría y fotos en outfits */
+.tiempo{display:flex;align-items:center;gap:10px;margin-bottom:10px}.tiempo>b{font-size:34px}.tiempo>span{flex:1;font-size:14px;line-height:1.35}.tiempo .boton{margin-left:auto}
+.hoy-look .filtros{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:8px}.hoy-look .filtros label{display:grid;gap:2px;font-weight:800}.hoy-look .filtros select{width:100%}
+.lugares,.paletas{display:grid;gap:8px;margin-top:8px}.paleta{display:flex;align-items:center;gap:8px}.paleta span{flex:1}.paleta i{display:flex}.paleta b{width:20px;height:20px;border:1px solid #888}
+.outfit-foto .con-foto{display:block;width:100%;aspect-ratio:2/3;object-fit:cover;object-position:top}.outfit-foto .minis{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;margin-top:6px}.outfit-foto .minis img{width:30px;height:30px;object-fit:contain;background:#fff;border:1px solid #aaa}
+.cupo{display:grid;gap:4px;margin:8px 0;font-weight:800}.cupo meter{width:100%;height:18px}.cupo small{font-weight:400}
