@@ -126,6 +126,12 @@
       return '';
     },
 
+    // Para sincronizar: fotos por su nombre y registros tal como vienen de la cuenta
+    foto: (id) => motor.leerImagen(id),
+    async tieneFoto(id) { return !!(await motor.leerImagen(id)); },
+    ponerFoto: (id, blob) => motor.ponerImagen(blob, id),
+    async recibir(c, reg) { await motor.poner(c, reg); cache[c].set(reg.id, reg); },
+
     async vaciarPapelera() {
       const enUso = new Set(COLECCIONES.flatMap((c) => KK.almacen.todos(c)).flatMap((r) => JSON.stringify(r).match(/img:[\w-]+/g) || []));
       for (const c of COLECCIONES) for (const r of KK.almacen.papelera(c)) {

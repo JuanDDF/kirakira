@@ -1,10 +1,11 @@
 /* Modo sin conexión: guarda una copia de la app (no de tus datos).
    Cada vez que cambies un archivo, sube el número de VERSION. */
-const VERSION = 'kk-9';
+const VERSION = 'kk-10';
 const ARCHIVOS = ['./',
   'index.html',
   'manifest.webmanifest',
   'css/estilo.css',
+  'js/00-config.js',
   'js/01-nucleo.js',
   'js/02-almacen.js',
   'js/03-iconos.js',
@@ -20,6 +21,7 @@ const ARCHIVOS = ['./',
   'js/12-probador.js',
   'js/12b-simulador.js',
   'js/13-agenda-favoritos.js',
+  'js/13b-nube.js',
   'js/14-ajustes.js',
   'js/15-app.js',
   'fuentes/dot-jp.woff2',
