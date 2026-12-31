@@ -83,7 +83,7 @@
   /* ---------- Ajustes ---------- */
   const BASE = {
     id: 'general', nombreApp: 'KiraKira 2002', nombre: '', saludo: 'Hola de nuevo', tema: 'cielo', colores: {}, fondo: '', portada: '', sonidos: false, muestras: true,
-    clima: 'templado', paleta: '', muneca: { piel: 'media', pelo: 'negro', peinado: 'bob' }, modelo: 'muneca', modelos: [], ultimoRespaldo: 0,
+    clima: 'templado', paleta: '', colorimetria: null, muneca: { piel: 'media', pelo: 'negro', peinado: 'bob' }, modelo: 'muneca', modelos: [], modelosFuera: {}, ultimoRespaldo: 0,
     bloques: [
       { id: 'b1', tipo: 'vinilo', ancho: 1, titulo: '', artista: '', enlace: '', foto: '' },
       { id: 'b2', tipo: 'semana', ancho: 1 },
@@ -100,6 +100,12 @@
   KK.combinarAjustes = (mio, suyo) => {
     const [base, otro] = (suyo.actualizado || 0) >= (mio.actualizado || 0) ? [suyo, mio] : [mio, suyo]; const r = { ...base, tiempos: { ...base.tiempos } };
     for (const [k, t] of Object.entries(otro.tiempos || {})) if (t > (base.tiempos?.[k] || 0)) { r[k] = otro[k]; r.tiempos[k] = t; }
+    // Las fotos se suman una por una: agregar un peinado en el celular no borra el que agregaste en el computador
+    const fuera = { ...(mio.modelosFuera || {}) }; for (const [k, t] of Object.entries(suyo.modelosFuera || {})) fuera[k] = Math.max(t, fuera[k] || 0);
+    const marca = (l) => l.map((m) => m.id + ':' + (m.t || 0)).sort().join(), gana = r.modelos || [], todos = new Map();
+    for (const m of [...gana, ...(mio.modelos || []), ...(suyo.modelos || [])]) if (!(fuera[m.id] > (m.t || 0)) && (!todos.has(m.id) || (m.t || 0) > (todos.get(m.id).t || 0))) todos.set(m.id, m);
+    const junto = [...todos.values()]; if (marca(junto) !== marca(gana)) { r.modelos = junto; r.tiempos.modelos = Math.max(mio.tiempos?.modelos || 0, suyo.tiempos?.modelos || 0) + 1; }
+    if (Object.keys(fuera).length) r.modelosFuera = fuera;
     return r;
   };
 

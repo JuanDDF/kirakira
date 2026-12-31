@@ -1,8 +1,8 @@
 /* =====================================================================
-   09b · CLIMA REAL Y COLORIMETRÍA
+   09b · CLIMA REAL Y FAMILIAS DE COLOR
    Clima: Open-Meteo (gratis para uso personal, sin clave). Solo se envía la
    ciudad que escribes o tu ubicación redondeada a unos 11 km.
-   Colorimetría: la eliges tú; no se analiza ninguna foto.
+   La colorimetría está en 09c-colorimetria.js.
    ===================================================================== */
 {
   const KK = window.KK; const { esc, $ } = KK;
@@ -60,25 +60,5 @@
     if (l < .16) return 'negro'; if (l > .92) return 'blanco';
     if (h >= 15 && h < 50 && (s < .65 || l < .45)) return 'tierra'; if (s < .15) return 'gris';
     if (h < 12 || h >= 345) return l > .68 ? 'rosa' : 'rojo'; if (h >= 300) return 'rosa'; if (h < 42) return 'naranja'; if (h < 70) return 'amarillo'; if (h < 170) return 'verde'; if (h < 255) return 'azul'; return 'morado';
-  };
-  KK.PALETAS = {
-    primavera: { n: 'Primavera (cálida y clara)', calido: 1, claro: 1, muestra: ['#ff8a65', '#ffd166', '#9ccc65', '#4dd0c8'] },
-    verano: { n: 'Verano (fría y suave)', calido: 0, claro: 1, muestra: ['#f4a6c1', '#a9c4eb', '#c7b8ea', '#9fd3c7'] },
-    otono: { n: 'Otoño (cálida y profunda)', calido: 1, claro: 0, muestra: ['#a0522d', '#c9962c', '#6b7b3a', '#8e3b2f'] },
-    invierno: { n: 'Invierno (fría e intensa)', calido: 0, claro: 0, muestra: ['#111111', '#ffffff', '#c2185b', '#1a3fb0'] },
-  };
-  // 0 a 1: qué tanto va un color con la paleta (orientativo)
-  KK.favorece = (hex, k) => {
-    const P = KK.PALETAS[k]; if (!P || !hex) return .5; const [h, s, l] = hsl(hex), f = KK.familia(hex);
-    if (f === 'negro') return k === 'invierno' ? 1 : .4; if (f === 'blanco') return P.calido ? .5 : .9; if (f === 'gris') return P.calido ? .35 : .8; if (f === 'tierra') return P.calido ? (P.claro === (l > .55 ? 1 : 0) ? 1 : .75) : .3;
-    const calor = (Math.cos((h - 45) * Math.PI / 180) + 1) / 2; const t = P.calido ? calor : 1 - calor; const luz = P.claro ? Math.min(1, l / .7) : Math.min(1, (1 - l) / .55 * (.5 + s / 2));
-    return .6 * t + .4 * luz;
-  };
-  KK.acciones.colorimetria = () => {
-    const act = KK.ajustes().paleta;
-    const d = KK.dialogo({ titulo: 'Mi colorimetría', icono: 'paleta', ancho: 520, cuerpo: `<p class="sub">No sé cuál es la mía</p><p>1. Mira las venas de tu muñeca con luz natural.</p>${KK.fichas('tono', { 1: 'Se ven verdosas, me favorece el dorado', 0: 'Se ven azuladas, me favorece el plateado' }, [], true)}<p>2. Tu pelo y tus ojos, frente a tu piel, son…</p>${KK.fichas('prof', { 1: 'Claros o suaves', 0: 'Oscuros o intensos' }, [], true)}<p class="sub">Mi paleta</p><div class="paletas">${Object.entries(KK.PALETAS).map(([k, P]) => `<label class="paleta"><input type="radio" name="pal" value="${k}" ${act === k ? 'checked' : ''}><span>${P.n}</span><i>${P.muestra.map((c) => `<b style="background:${c}"></b>`).join('')}</i></label>`).join('')}</div><p class="pista">Es una guía rápida, no un estudio profesional. Ponte lo que te guste.</p>`, pie: '<button type="button" class="boton" data-sin>No usar</button><button type="button" class="boton principal" data-ok>Guardar</button>' });
-    d.addEventListener('change', () => { const t = KK.marcadas(d, 'tono')[0], p = KK.marcadas(d, 'prof')[0]; if (t && p && /^(tono|prof)$/.test(document.activeElement?.name || 'tono')) { const k = Object.entries(KK.PALETAS).find(([, P]) => P.calido === +t && P.claro === +p)[0]; d.querySelector(`input[name="pal"][value="${k}"]`).checked = true; } });
-    $('[data-ok]', d).onclick = async () => { await KK.ajustar({ paleta: d.querySelector('input[name="pal"]:checked')?.value || '' }); d.close(); };
-    $('[data-sin]', d).onclick = async () => { await KK.ajustar({ paleta: '' }); d.close(); };
   };
 }

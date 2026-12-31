@@ -7,11 +7,20 @@
 {
   const KK = window.KK; const { esc } = KK;
   const puesto = (piezas) => { const r = new Set(piezas.map((x) => KK.prenda(x.prenda)).filter(Boolean).map((p) => KK.CATEGORIAS[p.categoria].ranura)); return { top: r.has('top') || r.has('vestido'), bajo: r.has('bajo') || r.has('vestido') }; };
-  KK.modeloActual = () => { const a = KK.ajustes(); return a.modelos.find((m) => m.id === a.modelo) || null; };
+  /* Peinados: cada foto tuya lleva una etiqueta; las fotos de una misma persona comparten "persona".
+     El outfit guarda la etiqueta, y al pintarlo se busca la foto (o la muñeca) con ese peinado. */
+  KK.PEINADOS = { liso: 'Liso suelto', ondas: 'Ondas', rizos: 'Rizos', afro: 'Afro', largo: 'Largo', bob: 'Bob', corto: 'Corto', coleta: 'Coleta alta', coletabaja: 'Coleta baja', coletas: 'Dos coletas', mono: 'Moño alto', monobajo: 'Moño bajo', semi: 'Semirrecogido', trenza: 'Trenza', trenzas: 'Dos trenzas' };
+  KK.nombrePeinado = (p) => (!p || p[0] === '#' ? '' : KK.PEINADOS[p] || p);
+  const persona = (m) => m.persona || m.id;
+  KK.clavePeinado = (m) => m.peinado || '#' + m.id;
+  KK.fotosDe = (m) => KK.ajustes().modelos.filter((x) => persona(x) === persona(m));
+  KK.personas = () => { const a = KK.ajustes(), r = new Map(); a.modelos.forEach((m) => { const k = persona(m); if (!r.has(k)) r.set(k, { persona: k, nombre: m.nombre, id: m.id, fotos: [] }); const p = r.get(k); p.fotos.push(m); if (m.id === a.modelo) p.id = m.id; }); return [...r.values()]; };
+  KK.modeloActual = (peinado) => { const a = KK.ajustes(), m = a.modelos.find((x) => x.id === a.modelo) || null; return m && peinado ? KK.fotosDe(m).find((x) => x.peinado === peinado || '#' + x.id === peinado) || m : m; };
+  KK.munecaCon = (peinado) => { const m = KK.ajustes().muneca; return KK.muestras.PEINADOS.includes(peinado) ? { ...m, peinado } : m; };
 
-  KK.base = (cara, piezas, modelo) => {
-    const m = modelo === undefined ? KK.modeloActual() : modelo;
-    if (!m) return `<img class="base" alt="" src="${KK.muestras.muneca(cara, KK.ajustes().muneca, puesto(piezas))}">`;
+  KK.base = (cara, piezas, modelo, peinado) => {
+    const m = modelo === undefined ? KK.modeloActual(peinado) : modelo;
+    if (!m) return `<img class="base" alt="" src="${KK.muestras.muneca(cara, KK.munecaCon(peinado), puesto(piezas))}">`;
     const ref = m.fotos[cara] || m.fotos.frente, j = m.ajuste?.[m.fotos[cara] ? cara : 'frente'] || { x: 0, y: 0, k: 1 };
     return `<img class="base foto" alt="" data-ref="${esc(ref)}" style="transform:translate(${j.x / 4}%,${j.y / 9}%) scale(${j.k})">`;
   };
@@ -26,12 +35,12 @@
     const y = tras ? KK.reverso(x) : x; const usa = ref || p.fotos.frente; const sinDorso = tras && !ref;
     return `<img class="pieza" draggable="false" alt="${esc(p.nombre)}" data-ref="${esc(usa)}" ${editable ? `data-i="${i}" tabindex="0"` : ''} style="${KK.estiloPieza(sinDorso ? { ...y, espejo: !y.espejo } : y)}">`;
   }).join('');
-  KK.figura = (piezas, { cara = 'frente', modelo, clase = '' } = {}) => `<div class="figura ${clase}">${KK.base(cara, piezas, modelo)}${KK.piezasHTML(piezas, cara)}</div>`;
+  KK.figura = (piezas, { cara = 'frente', modelo, peinado, clase = '' } = {}) => `<div class="figura ${clase}">${KK.base(cara, piezas, modelo, peinado)}${KK.piezasHTML(piezas, cara)}</div>`;
 
   /* Pinta la figura en un lienzo real (para láminas y descargas) */
-  KK.figuraALienzo = async (piezas, { cara = 'frente', alto = 1350 } = {}) => {
-    const k = alto / 900, c = KK.imagen.lienzo(400 * k, alto), g = KK.imagen.pincel(c); const m = KK.modeloActual();
-    if (!m) g.drawImage(await KK.imagen.cargar(KK.muestras.muneca(cara, KK.ajustes().muneca, puesto(piezas))), 0, 0, c.width, c.height);
+  KK.figuraALienzo = async (piezas, { cara = 'frente', alto = 1350, peinado } = {}) => {
+    const k = alto / 900, c = KK.imagen.lienzo(400 * k, alto), g = KK.imagen.pincel(c); const m = KK.modeloActual(peinado);
+    if (!m) g.drawImage(await KK.imagen.cargar(KK.muestras.muneca(cara, KK.munecaCon(peinado), puesto(piezas))), 0, 0, c.width, c.height);
     else {
       const usa = m.fotos[cara] ? cara : 'frente', i = await KK.imagen.cargar(await KK.almacen.url(m.fotos[usa])), j = m.ajuste?.[usa] || { x: 0, y: 0, k: 1 };
       const e = Math.min(c.width / i.naturalWidth, c.height / i.naturalHeight) * j.k, w = i.naturalWidth * e, h = i.naturalHeight * e;
@@ -49,7 +58,7 @@
   KK.tarjetaPrenda = (p, { accion = 'ver-prenda', extra = '' } = {}) => `<article class="prenda${p.estado === 'lavanderia' ? ' lavando' : ''}"><button type="button" class="prenda-foto" data-accion="${accion}" data-id="${esc(p.id)}" aria-label="${esc(p.nombre)}"><img loading="lazy" alt="" data-ref="${esc(p.fotos.frente)}"></button><div class="prenda-pie"><span class="prenda-nombre">${esc(p.nombre)}</span><button type="button" class="soloico" data-accion="amar-prenda" data-id="${esc(p.id)}" aria-pressed="${!!p.favorito}" aria-label="Favorita">${KK.icono(p.favorito ? 'favoritos' : 'corazon', 20)}</button></div>${p.estado === 'deseo' ? '<span class="sello">Por comprar</span>' : p.estado === 'lavanderia' ? '<span class="sello">En lavandería</span>' : ''}${extra}</article>`;
   // Si el look ya tiene foto generada o subida, se muestra esa, con sus prendas en miniatura
   const fotoOutfit = (o) => {
-    const ref = KK.simulacionParecida?.(o.piezas)?.refs[0] || o.fotosIA?.[0]; if (!ref) return KK.figura(o.piezas);
+    const ref = KK.simulacionParecida?.(o.piezas, o.peinado)?.refs[0] || o.fotosIA?.[0]; if (!ref) return KK.figura(o.piezas, { peinado: o.peinado });
     return `<img class="con-foto" loading="lazy" alt="" data-ref="${esc(ref)}"><span class="minis">${o.piezas.map((x) => KK.prenda(x.prenda)).filter(Boolean).slice(0, 6).map((p) => `<img alt="" title="${esc(p.nombre)}" data-ref="${esc(p.fotos.frente)}">`).join('')}</span>`;
   };
   KK.tarjetaOutfit = (o, { accion = 'ver-outfit' } = {}) => `<article class="outfit"><button type="button" class="outfit-foto" data-accion="${accion}" data-id="${esc(o.id)}" aria-label="${esc(o.nombre)}">${fotoOutfit(o)}</button><div class="prenda-pie"><span class="prenda-nombre">${esc(o.nombre)}</span><button type="button" class="soloico" data-accion="amar-outfit" data-id="${esc(o.id)}" aria-pressed="${!!o.favorito}" aria-label="Favorito">${KK.icono(o.favorito ? 'favoritos' : 'corazon', 20)}</button></div></article>`;

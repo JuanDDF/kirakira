@@ -25,7 +25,9 @@
     if (f.clima) t += 2.5 * ps.filter((p) => !p.climas?.length || p.climas.includes(f.clima)).length / ps.length;
     if (f.estilo.length) t += 3 * ps.filter((p) => p.estilos?.some((e) => f.estilo.includes(e))).length / ps.length;
     if (f.color && ps.some((p) => KK.familia(p.colores?.[0]) === f.color)) { t += 3; razones.unshift('lleva ' + KK.FAMILIAS[f.color].toLowerCase()); }
-    if (f.paleta) { const cara = ps.filter((p) => ['top', 'vestido', 'abrigo'].includes(KK.CATEGORIAS[p.categoria].ranura) && p.colores?.[0]); if (cara.length) { const v = cara.reduce((s, p) => s + KK.favorece(p.colores[0], f.paleta), 0) / cara.length; t += 3 * v; if (v > .7) razones.unshift('favorece tu paleta ' + KK.PALETAS[f.paleta].n.split(' ')[0].toLowerCase()); } }
+    if (f.paleta) { const cara = ps.filter((p) => ['top', 'vestido', 'abrigo'].includes(KK.CATEGORIAS[p.categoria].ranura) && p.colores?.[0]); if (cara.length) { const v = cara.reduce((s, p) => s + KK.favorece(p.colores[0], f.paleta), 0) / cara.length; t += 3 * v; if (v > .7) razones.unshift('favorece tu paleta ' + KK.nombrePaleta(f.paleta).toLowerCase()); }
+      // Un salto de claridad entre arriba y abajo parecido al de tu cara
+      const L = (r) => { const p = ps.find((q) => KK.CATEGORIAS[q.categoria].ranura === r && q.colores?.[0]); return p && KK.colorimetria.labHex(p.colores[0])[0]; }, x = L('top'), y = L('bajo'); if (x !== undefined && y !== undefined) t += .8 * (1 - Math.min(1, Math.abs(Math.abs(x - y) / 60 - f.paleta.contraste))); }
     const telas = (l) => ps.filter((p) => l.includes(p.tela)).length;
     if (f.humedo || f.clima === 'calido') { t += .6 * telas(['algodon', 'lino']) - .9 * telas(['cuero', 'punto', 'sintetico']); if (f.humedo && telas(['algodon', 'lino'])) razones.unshift('telas frescas para la humedad'); }
     if (f.clima === 'frio') t += .6 * telas(['punto', 'cuero']) - .7 * ps.filter((p) => p.largo === 'corto' && KK.CON_LARGO.includes(p.categoria)).length;
@@ -51,7 +53,7 @@
       const probAbrigo = { frio: .95, lluvia: .9, templado: .4, calido: 0 }[clima] ?? .3; if (G.abrigo.length && R() < probAbrigo) ps.push(una(G.abrigo));
       if (G.bolso.length && R() < .6) ps.push(una(G.bolso)); if (G.acc.length && R() < .6) ps.push(una(G.acc));
       if (fija) { const p = KK.prenda(fija); let x = []; ps.forEach((q) => { x = KK.ponerPieza(x, q); }); x = KK.ponerPieza(x, p); ps = x.map((q) => KK.prenda(q.prenda)); if (!['top', 'bajo'].every((r) => ps.some((q) => KK.CATEGORIAS[q.categoria].ranura === r)) && !ps.some((q) => q.categoria === 'vestidos')) continue; }
-      const [t, razones] = puntuar(ps, { ocasion, clima, estilo, color, humedo, paleta: KK.ajustes().paleta }, usos, dia); intentos.push({ t: t + R() * .9, ps, razones });
+      const [t, razones] = puntuar(ps, { ocasion, clima, estilo, color, humedo, paleta: KK.perfilColor() }, usos, dia); intentos.push({ t: t + R() * .9, ps, razones });
     }
     intentos.sort((a, b) => b.t - a.t); const salen = [];
     for (const x of intentos) {

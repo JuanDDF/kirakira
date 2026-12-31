@@ -43,22 +43,25 @@
   /* ---------- Huella y memoria ---------- */
   const resumen = (s) => { let a = 0xdeadbeef, b = 0x41c6ce57; for (const c of s) { const n = c.codePointAt(0); a = Math.imul(a ^ n, 2654435761); b = Math.imul(b ^ n, 1597334677); } a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909); return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36); };
   const grupo = (piezas) => resumen([...new Set(piezas.map((x) => x.prenda))].sort().join('|'));
-  const quien = () => KK.modeloActual()?.id || 'muneca' + JSON.stringify(KK.ajustes().muneca);
-  const huella = (piezas) => 's_' + grupo(piezas) + '_' + resumen(quien());
+  const quien = (pein) => KK.modeloActual(pein)?.id || 'muneca' + JSON.stringify(KK.munecaCon(pein));
+  const huella = (piezas, pein) => 's_' + grupo(piezas) + '_' + resumen(quien(pein));
   const viva = (s) => s && !s.borrado && s.refs?.length ? s : null;
 
   // La foto exacta (mismas prendas y mismo modelo)
-  KK.simulacionDe = (piezas) => viva(A.uno('simulaciones', huella(piezas)));
-  // Para fichas de outfits: la más reciente con esas prendas, sin importar quién modela
-  KK.simulacionParecida = (piezas) => { const g = grupo(piezas); return KK.simulacionDe(piezas) || A.todos('simulaciones').filter((s) => s.grupo === g && viva(s)).sort((a, b) => b.actualizado - a.actualizado)[0] || null; };
-  KK.guardarSimulacion = async (piezas, ref, id = huella(piezas), origen = 'ia') => {
+  KK.simulacionDe = (piezas, pein) => viva(A.uno('simulaciones', huella(piezas, pein)));
+  // Para fichas de outfits: la más reciente con esas prendas, sin importar quién modela.
+  // Si el outfit pide un peinado, no sirve una simulación con otro; una foto tuya de verdad sí
+  const sirve = (s, pein) => !pein || s.peinado === pein || Object.values(s.origenes || {}).includes('puesto');
+  KK.simulacionParecida = (piezas, pein) => { const g = grupo(piezas); return KK.simulacionDe(piezas, pein) || A.todos('simulaciones').filter((s) => s.grupo === g && viva(s) && sirve(s, pein)).sort((a, b) => b.actualizado - a.actualizado)[0] || null; };
+  KK.guardarSimulacion = async (piezas, ref, id, origen = 'ia', pein = '') => {
+    id ||= huella(piezas, pein);
     const antes = viva(A.uno('simulaciones', id)); const nombres = piezas.map((x) => KK.prenda(x.prenda)?.nombre).filter(Boolean);
-    return A.guardar('simulaciones', { id, grupo: grupo(piezas), creado: antes?.creado || Date.now(), nombre: antes?.nombre || nombres.slice(0, 2).join(' + ') || 'Look', piezas: KK.copia(piezas), refs: [ref, ...(antes?.refs || [])], origenes: { ...(antes?.origenes || {}), [ref]: origen }, borrado: false });
+    return A.guardar('simulaciones', { id, grupo: grupo(piezas), creado: antes?.creado || Date.now(), nombre: antes?.nombre || nombres.slice(0, 2).join(' + ') || 'Look', piezas: KK.copia(piezas), peinado: pein || antes?.peinado || '', refs: [ref, ...(antes?.refs || [])], origenes: { ...(antes?.origenes || {}), [ref]: origen }, borrado: false });
   };
 
   /* ---------- Foto propia: puesta de verdad o hecha en otra página. No gasta cupo ---------- */
   const ORIGEN = { puesto: 'Me lo puse', otra: 'Hecha en otra página' };
-  KK.subirFotoLook = (piezas0 = [], id) => {
+  KK.subirFotoLook = (piezas0 = [], id = '', pein = '') => {
     let piezas = KK.copia(piezas0).filter((x) => KK.prenda(x.prenda)), foto = null;
     const d = KK.dialogo({ titulo: 'Subir mi look', icono: 'camara', ancho: 620, cuerpo: `<button type="button" class="toma-foto ancha" data-foto aria-label="Elegir la foto del look">${KK.icono('camara', 48)}</button><p class="sub">¿Qué foto es?</p>${KK.fichas('or', ORIGEN, ['puesto'], true)}<div data-dia>${KK.campo('lk-dia', '¿Qué día te lo pusiste?', KK.fecha(), `type="date" max="${KK.fecha()}"`)}</div><p class="sub">¿Qué prendas lleva?</p><p class="pista">Toca las que ya tienes en tu clóset. Si falta una, agrégala como prenda individual.</p><div class="elige"></div><div class="acciones"><button type="button" class="boton" data-nueva>${KK.icono('mas', 20)}<span>Prenda nueva</span></button></div>`, pie: `<button type="button" class="boton" data-cerrar>Cancelar</button><button type="button" class="boton principal" data-listo>${KK.icono('guardar', 20)}<span>Guardar look</span></button>` });
     d.classList.add('fijo');
@@ -81,9 +84,9 @@
       boton.disabled = true;
       try {
         const origen = KK.marcadas(d, 'or')[0] || 'puesto', dia = $('#lk-dia', d).value || KK.fecha();
-        const igual = id && huella(piezas) === huella(piezas0); const destino = igual ? id : huella(piezas);
+        const igual = id && huella(piezas) === huella(piezas0); const destino = igual ? id : huella(piezas, pein);
         const ref = await A.guardarImagen(await KK.imagen.aBlob(foto, 'image/webp', .9));
-        await KK.guardarSimulacion(piezas, ref, destino, origen);
+        await KK.guardarSimulacion(piezas, ref, destino, origen, pein);
         if (origen === 'puesto') { // cuenta como usado en la agenda; si ese día ya tenía un uso, se suman las prendas
           const antes = A.uno('agenda', dia); const ya = antes && !antes.borrado && antes.usado ? antes.piezas : [];
           await A.guardar('agenda', { id: dia, piezas: [...ya, ...piezas.filter((x) => !ya.some((y) => y.prenda === x.prenda))], usado: true, borrado: false });
@@ -95,7 +98,7 @@
   };
   const etiqueta = (s, ref) => ({ ...ORIGEN, ia: 'Simulada con IA' })[s.origenes?.[ref]] || 'Simulada con IA';
   // Para "Simular": la foto exacta; si no hay, una tuya puesta de verdad con las mismas prendas
-  const guardada = (piezas) => { const s = KK.simulacionDe(piezas) || KK.simulacionParecida(piezas); return s && (s.id === huella(piezas) || s.refs.some((r) => s.origenes?.[r] === 'puesto')) ? s : null; };
+  const guardada = (piezas, pein) => { const s = KK.simulacionParecida(piezas, pein); return s && (s.id === huella(piezas, pein) || s.refs.some((r) => s.origenes?.[r] === 'puesto')) ? s : null; };
 
   /* ---------- Conexión ---------- */
   const conexion = () => KK.local.leer('generador', null) || { url: '', clave: '' };
@@ -114,10 +117,10 @@
   /* ---------- Preparar las 4 imágenes que acepta el modelo (menos de 512 px) ---------- */
   const TOPE = 508;
   const cuadro = (w, h) => { const c = KK.imagen.lienzo(w, h), g = KK.imagen.pincel(c); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); return [c, g]; };
-  const preparar = async (piezas) => {
+  const preparar = async (piezas, pein) => {
     const real = !!KK.modeloActual();
     // La muñeca va ya vestida para que el modelo copie el corte y el largo; tu foto va sola para no tapar tu cuerpo con recortes
-    const cuerpo = await KK.figuraALienzo(real ? [] : piezas, { alto: 1800 }); const salen = [];
+    const cuerpo = await KK.figuraALienzo(real ? [] : piezas, { alto: 1800, peinado: pein }); const salen = [];
     { const [c, g] = cuadro(300, TOPE), w = TOPE * 4 / 9; g.drawImage(cuerpo, (300 - w) / 2, 0, w, TOPE); salen.push(c); }
     // Con tu foto, una imagen extra va solo a la cara para que se parezca más a ti
     if (real) { const [c, g] = cuadro(457, TOPE); g.drawImage(cuerpo, 220, 30, 360, 400, 0, 0, 457, TOPE); salen.push(c); }
@@ -143,26 +146,26 @@
 
   /* ---------- Pantallas ---------- */
   let ocupado = false;
-  KK.nuevaSimulacion = (piezas0) => {
-    const piezas = KK.copia(piezas0), id = huella(piezas);
+  KK.nuevaSimulacion = (piezas0, pein = '') => {
+    const piezas = KK.copia(piezas0), id = huella(piezas, pein);
     if (!lista()) {
       const d = KK.dialogo({ titulo: 'Foto de este look', icono: 'camara', ancho: 520, cuerpo: `<p>${KK.EN_CLAUDE ? 'Sube una foto tuya o genérala en Gemini o ChatGPT.' : 'Sube una foto, genérala en Gemini o ChatGPT, o conecta tu generador gratuito.'}</p>`, pie: `<button type="button" class="boton principal" data-subir>Subir mi foto</button><button type="button" class="boton" data-mano>Con Gemini o ChatGPT</button>${KK.EN_CLAUDE ? '' : '<button type="button" class="boton" data-con>Conectar generador</button>'}` });
-      $('[data-subir]', d).onclick = () => { d.close(); KK.subirFotoLook(piezas, id); };
+      $('[data-subir]', d).onclick = () => { d.close(); KK.subirFotoLook(piezas, id, pein); };
       $('[data-mano]', d).onclick = () => { d.close(); KK.acciones.estudio(); };
       if (!KK.EN_CLAUDE) $('[data-con]', d).onclick = () => { d.close(); KK.ir('ajustes'); setTimeout(() => $('#sim-url')?.focus(), 80); }; return;
     }
     KK.sincronizar?.(); // trae el gasto de tus otros dispositivos
     const real = !!KK.modeloActual();
     const d = KK.dialogo({ titulo: 'Simular este look', icono: 'camara', ancho: 480, cuerpo: `<div data-zona>${KK.fichas('cal', CALIDAD, [KK.local.leer('calidad', 'rapida')], true)}${KK.medidorCupo()}<p>${real ? 'Se envían tu foto y las prendas a tu servidor de Cloudflare.' : 'Vas a simular sobre la muñeca. Para verte tú, agrega tu foto en Ajustes y elígela en "Sobre".'}</p><p class="pista">Queda guardada: la próxima vez que armes este look aparece al instante y sin gastar cupo.</p></div>`, pie: '<button type="button" class="boton" data-subir>Subir mi foto</button><button type="button" class="boton" data-mano>Con Gemini o ChatGPT</button><button type="button" class="boton principal" data-ok>Simular</button>' });
-    $('[data-subir]', d).onclick = () => { d.close(); KK.subirFotoLook(piezas, id); };
+    $('[data-subir]', d).onclick = () => { d.close(); KK.subirFotoLook(piezas, id, pein); };
     $('[data-mano]', d).onclick = () => { d.close(); KK.acciones.estudio(); };
     $('[data-ok]', d).onclick = async (e) => {
       if (ocupado) return KK.aviso('Ya hay una simulación en camino'); ocupado = true;
       const cal = KK.marcadas(d, 'cal')[0] || 'rapida'; KK.local.poner('calidad', cal); e.currentTarget.disabled = true; $('[data-mano]', d).disabled = true;
       const zona = $('[data-zona]', d), previo = zona.innerHTML; zona.innerHTML = '<div class="revelando" role="status"><i></i><p>Revelando tu foto. Puedes cerrar esta ventana: te aviso cuando esté.</p></div>';
       try {
-        const p = await preparar(piezas); const foto = KK.imagen.fondoParejo(await generar(p.prompt, p.imagenes, cal), KK.fondoSim());
-        await KK.guardarSimulacion(piezas, await A.guardarImagen(await KK.imagen.aBlob(foto, 'image/webp', .9)), id);
+        const p = await preparar(piezas, pein); const foto = KK.imagen.fondoParejo(await generar(p.prompt, p.imagenes, cal), KK.fondoSim());
+        await KK.guardarSimulacion(piezas, await A.guardarImagen(await KK.imagen.aBlob(foto, 'image/webp', .9)), id, 'ia', pein);
         const abierta = d.open; if (abierta) { d.close(); KK.verSimulacion(id); } else KK.aviso('Tu simulación está en Favoritos');
       } catch (x) { KK.reportar(x); if (d.open) { zona.innerHTML = previo; $('[data-ok]', d).disabled = false; $('[data-mano]', d).disabled = false; } } finally { ocupado = false; }
     };
@@ -182,9 +185,9 @@
       const p = KK.imagen.fondoParejo(c, KK.fondoSim()); if (p === c) return KK.aviso('En esta foto no pude separar bien el fondo. Prueba con Otra versión.', 'error');
       await KK.guardarSimulacion(s.piezas, await A.guardarImagen(await KK.imagen.aBlob(p, 'image/webp', .9)), id, s.origenes?.[s.refs[i]] || 'ia'); d.close(); KK.verSimulacion(id); KK.aviso('Fondo parejo. La versión anterior sigue guardada');
     });
-    $('[data-subir]', d).onclick = () => { d.close(); KK.subirFotoLook(s.piezas, id); };
-    $('[data-otra]', d).onclick = () => { d.close(); KK.abrirProbador({ piezas: s.piezas }); KK.nuevaSimulacion(s.piezas); };
-    $('[data-probar]', d).onclick = () => { d.close(); KK.abrirProbador({ piezas: s.piezas }); };
+    $('[data-subir]', d).onclick = () => { d.close(); KK.subirFotoLook(s.piezas, id, s.peinado); };
+    $('[data-otra]', d).onclick = () => { d.close(); KK.abrirProbador({ piezas: s.piezas, peinado: s.peinado }); KK.nuevaSimulacion(s.piezas, s.peinado); };
+    $('[data-probar]', d).onclick = () => { d.close(); KK.abrirProbador({ piezas: s.piezas, peinado: s.peinado }); };
   };
 
   KK.ventanaGenerador = () => {
@@ -193,7 +196,7 @@
   };
   const apuntar = () => KK.local.poner('generador', { url: $('#sim-url').value.trim(), clave: $('#sim-clave').value.trim() });
   Object.assign(KK.acciones, {
-    simular: () => { const p = KK.lookActual(); if (!p.length) return KK.aviso('Primero arma un look', 'error'); const s = guardada(p); return s ? KK.verSimulacion(s.id) : KK.nuevaSimulacion(p); },
+    simular: () => { const p = KK.lookActual(); if (!p.length) return KK.aviso('Primero arma un look', 'error'); const h = KK.peinadoActual(), s = guardada(p, h); return s ? KK.verSimulacion(s.id) : KK.nuevaSimulacion(p, h); },
     'fondo-sim': (el) => KK.ajustar({ fondoSim: el.dataset.k }),
     'cupo-real': () => {
       const d = KK.dialogo({ titulo: 'Corregir el cupo', icono: 'lista', ancho: 460, cuerpo: `<ol class="pasos"><li>Entra a <a href="https://dash.cloudflare.com/?to=/:account/ai/workers-ai" target="_blank" rel="noopener noreferrer">Cloudflare, sección Workers AI</a>.</li><li>Busca las neuronas usadas hoy. El día empieza a las 7 p. m. de Colombia.</li><li>Escribe aquí ese número.</li></ol>${KK.campo('nr', 'Neuronas usadas hoy', Math.round(gastado()), 'type="number" min="0" inputmode="numeric"')}`, pie: '<button type="button" class="boton principal" data-ok>Guardar</button>' });
