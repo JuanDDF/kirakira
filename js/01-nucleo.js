@@ -8,7 +8,7 @@
 window.KK = window.KK || {};
 {
   const KK = window.KK;
-  KK.VERSION = '1.15.0';
+  KK.VERSION = '1.15.1';
   KK.ESQUEMA = 1; // súbelo solo si cambia la forma de los datos guardados
   KK.EN_CLAUDE = !!(window.claude && typeof window.claude.use === 'function');
 
