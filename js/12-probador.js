@@ -26,10 +26,10 @@
 
   const espejo = () => KK.base('frente', st.o.piezas, undefined, st.o.peinado) + KK.piezasHTML(st.o.piezas, 'frente', true);
   const peinados = () => {
-    const m = KK.modeloActual(st.o.peinado), act = m ? KK.clavePeinado(m) : KK.munecaCon(st.o.peinado).peinado;
-    const l = m ? KK.fotosDe(m).map((x) => [KK.clavePeinado(x), KK.nombrePeinado(x.peinado) || 'Sin etiqueta', x]) : KK.muestras.PEINADOS.map((k) => [k, KK.nombrePeinado(k), null]);
-    return l.map(([k, n, x]) => `<button type="button" class="percha peinado" data-accion="peinar" data-p="${esc(k)}" aria-pressed="${k === act}"><span class="cabeza">${KK.figura([], { modelo: x, peinado: k })}</span><b>${esc(n)}</b></button>`).join('') + (m ? KK.boton('Agregar peinado', 'editar-modelo', { icono: 'mas', data: { persona: m.persona || m.id, desde: 'probador' } }) : `<p>${KK.ajustes().modelos.length ? 'Para usar tus peinados, elige tu foto en "Sobre".' : 'Con fotos tuyas puedes cambiar entre tus propios peinados.'}</p>${KK.ajustes().modelos.length ? '' : KK.boton('Agregar mi foto', 'editar-modelo', { icono: 'camara' })}`);
+    const todos = KK.peinadosDe(), m = KK.modeloActual(st.o.peinado), act = m ? KK.clavePeinado(m) : KK.munecaCon(st.o.peinado).peinado;
+    return todos.filter((x) => x.si || x.k === act).map((x) => KK.fichaPeinado(x, 'peinar', x.k === act)).join('') + KK.boton('Elegir peinados', 'mis-peinados', { icono: 'brillo' }) + (m ? KK.boton('Agregar peinado', 'editar-modelo', { icono: 'mas', data: { persona: m.persona || m.id, desde: 'probador' } }) : KK.ajustes().modelos.length ? '' : KK.boton('Agregar mi foto', 'editar-modelo', { icono: 'camara' }));
   };
+  const rotulo = () => { const n = KK.peinadoVisto(st.o.peinado); return n ? `Peinado: <b>${esc(n)}</b>` : ''; };
   const perchero = () => {
     if (st.cat === 'peinados') return peinados();
     const l = KK.prendas().filter((p) => p.categoria === st.cat && (p.estado === 'closet' || (st.deseos && p.estado === 'deseo'))); const en = new Set(st.o.piezas.map((x) => x.prenda));
@@ -40,7 +40,7 @@
     if (!p) return '<p class="pista">Toca una prenda puesta para moverla, cambiarle el tamaño o quitarla.</p>';
     return `<strong>${esc(p.nombre)}</strong><label>Tamaño<input type="range" data-aj="w" min="20" max="400" value="${Math.round(x.w)}"></label><label>Inclinación<input type="range" data-aj="giro" min="-45" max="45" value="${x.giro || 0}"></label><div class="acciones">${KK.boton('Al frente', 'capa', { data: { d: 1 } })}${KK.boton('Atrás', 'capa', { data: { d: -1 } })}${KK.boton('Voltear', 'voltear')}${KK.boton('Restablecer', 'restablecer')}${KK.boton('Recordar ajuste', 'recordar-ajuste')}${KK.boton('Quitar', 'quitar-pieza', { icono: 'papelera' })}</div>`;
   };
-  const refrescar = () => { if (KK.vista !== 'probador') return; vivas(); $('#espejo').innerHTML = espejo(); $('#herramientas').innerHTML = herramientas(); if (st.cat === 'peinados') $('#perchero').innerHTML = peinados(); $$('.percha[data-id]').forEach((b) => b.setAttribute('aria-pressed', st.o.piezas.some((x) => x.prenda === b.dataset.id))); marcar(); };
+  const refrescar = () => { if (KK.vista !== 'probador') return; vivas(); $('#espejo').innerHTML = espejo(); $('#rotulo-peinado').innerHTML = rotulo(); $('#herramientas').innerHTML = herramientas(); if (st.cat === 'peinados') $('#perchero').innerHTML = peinados(); $$('.percha[data-id]').forEach((b) => b.setAttribute('aria-pressed', st.o.piezas.some((x) => x.prenda === b.dataset.id))); marcar(); };
   const marcar = () => $$('#espejo .pieza').forEach((i) => i.classList.toggle('elegida', +i.dataset.i === st.sel));
 
   KK.vistas.probador = {
@@ -48,7 +48,7 @@
     pintar() {
       vivas(); const a = KK.ajustes();
       const modelos = [{ id: 'muneca', nombre: 'Muñeca' }, ...KK.personas()];
-      return `<div class="probador">${KK.ventana({ titulo: st.o.nombre || 'Look sin guardar', icono: 'probador', clase: 'vestidor', cuerpo: `<div class="escenario"><div class="figura" id="espejo">${espejo()}</div></div><div class="utiles">${KK.boton('Azar', 'azar', { icono: 'dado' })}${KK.boton('Deshacer', 'deshacer-look')}${KK.boton('Vaciar', 'vaciar-look')}</div><label class="modelo">Sobre <select data-modelo>${modelos.map((m) => `<option value="${esc(m.id)}" ${a.modelo === m.id ? 'selected' : ''}>${esc(m.nombre)}</option>`).join('')}</select></label><div class="principales">${KK.boton('Guardar', 'guardar-outfit', { icono: 'guardar', clase: 'principal' })}${KK.boton('Simular', 'simular', { icono: 'camara', clase: 'principal' })}</div>` })}
+      return `<div class="probador">${KK.ventana({ titulo: st.o.nombre || 'Look sin guardar', icono: 'probador', clase: 'vestidor', cuerpo: `<div class="escenario"><div class="figura" id="espejo">${espejo()}</div></div><p class="peinado-actual" id="rotulo-peinado">${rotulo()}</p><div class="utiles">${KK.boton('Azar', 'azar', { icono: 'dado' })}${KK.boton('Deshacer', 'deshacer-look')}${KK.boton('Vaciar', 'vaciar-look')}</div><label class="modelo">Sobre <select data-modelo>${modelos.map((m) => `<option value="${esc(m.id)}" ${a.modelo === m.id ? 'selected' : ''}>${esc(m.nombre)}</option>`).join('')}</select></label><div class="principales">${KK.boton('Guardar', 'guardar-outfit', { icono: 'guardar', clase: 'principal' })}${KK.boton('Simular', 'simular', { icono: 'camara', clase: 'principal' })}</div>` })}
       <div class="lado">${KK.ventana({ titulo: 'Perchero', icono: 'closet', cuerpo: `<p class="pista">Toca para poner o quitar. Desliza para ver más.</p><div class="pestanas" role="tablist">${[['peinados', { n: 'Peinados' }], ...Object.entries(KK.CATEGORIAS)].map(([k, c]) => `<button type="button" role="tab" data-accion="cat-prob" data-c="${k}" aria-selected="${st.cat === k}">${c.n}</button>`).join('')}</div><div class="perchero" id="perchero">${perchero()}</div><label class="casilla"><input type="checkbox" id="deseos" ${st.deseos ? 'checked' : ''}> Incluir lo que quiero comprar</label>` })}${KK.ventana({ titulo: 'Ajustar prenda', icono: 'ajustes', cuerpo: `<div id="herramientas">${herramientas()}</div>` })}</div></div>`;
     },
     despues() {
@@ -87,7 +87,7 @@
     'recordar-ajuste': async () => { const x = st.o.piezas[st.sel], p = KK.prenda(x.prenda); await KK.almacen.guardar('prendas', { ...p, caja: { x: x.x, y: x.y, w: x.w, r: KK.cajaDe(p).r } }); KK.aviso('La próxima vez caerá justo ahí'); },
     'deshacer-look': () => { const a = st.atras.pop(); if (!a) return KK.aviso('No hay nada más que deshacer'); st.o = JSON.parse(a); st.sel = -1; guardarBorrador(); KK.repintar(); },
     'vaciar-look': () => { recordar(); st.o = KK.copia(VACIO); st.sel = -1; guardarBorrador(); KK.repintar(); },
-    azar: () => { const [l] = KK.recomendar({ semilla: Math.random(), cuantos: 1 }); if (!l) return KK.aviso('Faltan prendas para combinar', 'error'); cambiar(() => { st.o = { ...KK.copia(VACIO), piezas: l.piezas, peinado: st.o.peinado || '' }; st.sel = -1; }); KK.repintar(); },
+    azar: () => { const [l] = KK.recomendar({ semilla: Math.random(), cuantos: 1 }); if (!l) return KK.aviso('Faltan prendas para combinar', 'error'); cambiar(() => { st.o = { ...KK.copia(VACIO), piezas: l.piezas, peinado: l.peinado }; st.sel = -1; }); KK.repintar(); },
     'guardar-outfit': () => {
       if (!st.o.piezas.length) return KK.aviso('Ponle al menos una prenda', 'error'); const o = st.o;
       // Si abriste un outfit y le cambiaste la ropa, lo normal es querer otro: el botón principal ya no reemplaza el guardado

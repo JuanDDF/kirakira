@@ -62,6 +62,9 @@
       salen.push(x); if (salen.length === cuantos) break;
     }
     for (const x of intentos) { if (salen.length >= cuantos) break; if (!salen.some((s) => s.ps.map((p) => p.id).sort().join() === x.ps.map((p) => p.id).sort().join())) salen.push(x); }
-    return salen.map((x) => ({ piezas: x.ps.reduce((l, p) => KK.ponerPieza(l, p), []), porque: (() => { const s = x.razones.slice(0, 2).join(' y '); return s ? s[0].toUpperCase() + s.slice(1) + '.' : 'Una mezcla para probar algo nuevo.'; })() }));
+    // Un peinado distinto para cada look, entre los permitidos; con calor van primero los recogidos
+    const azar = KK.azar('peinado' + semilla + ocasion + clima); let peinados = KK.peinadosDe().filter((x) => x.si).map((x) => [azar(), x.k]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+    if (clima === 'calido' || humedo) { const suelto = (k) => (/coleta|mono|monobajo|trenza|semi|corto/.test(KK.modeloActual(k)?.peinado ?? k) ? 0 : 1); peinados = peinados.sort((a, b) => suelto(a) - suelto(b)); }
+    return salen.map((x, i) => ({ peinado: peinados[i % peinados.length] || '', piezas: x.ps.reduce((l, p) => KK.ponerPieza(l, p), []), porque: (() => { const s = x.razones.slice(0, 2).join(' y '); return s ? s[0].toUpperCase() + s.slice(1) + '.' : 'Una mezcla para probar algo nuevo.'; })() }));
   };
 }

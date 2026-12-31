@@ -83,7 +83,7 @@
   /* ---------- Ajustes ---------- */
   const BASE = {
     id: 'general', nombreApp: 'KiraKira 2002', nombre: '', saludo: 'Hola de nuevo', tema: 'cielo', colores: {}, fondo: '', portada: '', sonidos: false, muestras: true,
-    clima: 'templado', paleta: '', colorimetria: null, muneca: { piel: 'media', pelo: 'negro', peinado: 'bob' }, modelo: 'muneca', modelos: [], modelosFuera: {}, ultimoRespaldo: 0,
+    clima: 'templado', paleta: '', colorimetria: null, muneca: { piel: 'media', pelo: 'negro', peinado: 'bob' }, modelo: 'muneca', modelos: [], modelosFuera: {}, peinadosMuneca: [], peinadosFuera: [], ultimoRespaldo: 0,
     bloques: [
       { id: 'b1', tipo: 'vinilo', ancho: 1, titulo: '', artista: '', enlace: '', foto: '' },
       { id: 'b2', tipo: 'semana', ancho: 1 },

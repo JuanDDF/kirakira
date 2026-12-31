@@ -5,7 +5,7 @@
    Lienzo imaginario de 400 × 900; todo se expresa en porcentaje.
    ===================================================================== */
 {
-  const KK = window.KK; const { esc } = KK;
+  const KK = window.KK; const { esc, $, $$ } = KK;
   const puesto = (piezas) => { const r = new Set(piezas.map((x) => KK.prenda(x.prenda)).filter(Boolean).map((p) => KK.CATEGORIAS[p.categoria].ranura)); return { top: r.has('top') || r.has('vestido'), bajo: r.has('bajo') || r.has('vestido') }; };
   /* Peinados: cada foto tuya lleva una etiqueta; las fotos de una misma persona comparten "persona".
      El outfit guarda la etiqueta, y al pintarlo se busca la foto (o la muñeca) con ese peinado. */
@@ -17,6 +17,29 @@
   KK.personas = () => { const a = KK.ajustes(), r = new Map(); a.modelos.forEach((m) => { const k = persona(m); if (!r.has(k)) r.set(k, { persona: k, nombre: m.nombre, id: m.id, fotos: [] }); const p = r.get(k); p.fotos.push(m); if (m.id === a.modelo) p.id = m.id; }); return [...r.values()]; };
   KK.modeloActual = (peinado) => { const a = KK.ajustes(), m = a.modelos.find((x) => x.id === a.modelo) || null; return m && peinado ? KK.fotosDe(m).find((x) => x.peinado === peinado || '#' + x.id === peinado) || m : m; };
   KK.munecaCon = (peinado) => { const m = KK.ajustes().muneca; return KK.muestras.PEINADOS.includes(peinado) ? { ...m, peinado } : m; };
+
+  // Solo se cambian los peinados que esa persona puede hacerse. El principal siempre cuenta.
+  // Con la muñeca se marcan a mano; con fotos, cada foto ya es un peinado real y se puede desmarcar.
+  KK.peinadosDe = () => {
+    const a = KK.ajustes(), m = KK.modeloActual();
+    if (m) return KK.fotosDe(m).map((x) => ({ k: KK.clavePeinado(x), id: x.id, foto: x, n: KK.nombrePeinado(x.peinado) || 'Sin etiqueta', base: x.id === m.id, si: x.id === m.id || !(a.peinadosFuera || []).includes(x.id) }));
+    return KK.muestras.PEINADOS.map((k) => ({ k, id: k, foto: null, n: KK.nombrePeinado(k), base: k === a.muneca.peinado, si: k === a.muneca.peinado || (a.peinadosMuneca || []).includes(k) }));
+  };
+  KK.peinadoVisto = (p) => { const m = KK.modeloActual(p); return KK.nombrePeinado(m ? m.peinado : KK.munecaCon(p).peinado); };
+  KK.fichaPeinado = (x, accion, elegida) => `<button type="button" class="percha peinado" data-accion="${accion}" data-p="${esc(x.k)}" data-id="${esc(x.id)}" aria-pressed="${elegida}"><span class="cabeza">${KK.figura([], { modelo: x.foto, peinado: x.k })}</span><b>${esc(x.n)}</b></button>`;
+  KK.acciones['mis-peinados'] = () => {
+    const l = KK.peinadosDe(), m = KK.modeloActual();
+    const d = KK.dialogo({ titulo: 'Mis peinados', icono: 'brillo', ancho: 520, cuerpo: `<p>Marca solo los que de verdad puedes hacerte con tu pelo. Las recomendaciones y el probador usan únicamente esos.</p><div class="elige peinados">${l.map((x) => KK.fichaPeinado(x, 'marcar-peinado', x.si)).join('')}</div><p class="pista">Tu peinado principal (${esc(l.find((x) => x.base)?.n || '')}) siempre está incluido.</p>`, pie: '<button type="button" class="boton" data-cerrar>Cancelar</button><button type="button" class="boton principal" data-ok>Guardar</button>' });
+    $('[data-ok]', d).onclick = async () => {
+      try {
+        const marcados = new Set($$('[data-accion=marcar-peinado][aria-pressed=true]', d).map((b) => b.dataset.id)), a = KK.ajustes();
+        // Las fotos de otras personas conservan lo que ya tenían marcado
+        await KK.ajustar(m ? { peinadosFuera: [...(a.peinadosFuera || []).filter((id) => !l.some((x) => x.id === id)), ...l.filter((x) => !marcados.has(x.id)).map((x) => x.id)] } : { peinadosMuneca: [...marcados] });
+        d.close(); KK.repintar(); KK.aviso('Peinados guardados');
+      } catch (e) { KK.reportar(e); }
+    };
+  };
+  KK.acciones['marcar-peinado'] = (el) => { if (KK.peinadosDe().some((x) => x.id === el.dataset.id && x.base)) return KK.aviso('Ese es tu peinado principal'); el.setAttribute('aria-pressed', el.getAttribute('aria-pressed') !== 'true'); };
 
   KK.base = (cara, piezas, modelo, peinado) => {
     const m = modelo === undefined ? KK.modeloActual(peinado) : modelo;
