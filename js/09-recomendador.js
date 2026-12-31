@@ -21,22 +21,23 @@
     t += n ? 3 * suma / n : 1.5; if (mejor[1]) razones.push(mejor[1]);
     const cuenta = {}; ps.forEach((p) => p.estilos?.forEach((e) => { cuenta[e] = (cuenta[e] || 0) + 1; }));
     const [est, veces] = Object.entries(cuenta).sort((a, b) => b[1] - a[1])[0] || []; if (veces > 1) { t += 2 * veces / ps.length; razones.push('todo en clave ' + KK.ESTILOS[est].toLowerCase().replace('y2k', 'Y2K')); }
-    if (f.ocasion) t += 2 * ps.filter((p) => p.ocasiones?.includes(f.ocasion)).length / ps.length;
+    if (f.ocasion.length) t += 3 * ps.reduce((s, p) => s + (p.ocasiones?.some((o) => f.ocasion.includes(o)) ? 1 : f.ocasion.some((o) => KK.AFINES[o]?.some((e) => p.estilos?.includes(e))) ? .7 : 0), 0) / ps.length;
     if (f.clima) t += 2.5 * ps.filter((p) => !p.climas?.length || p.climas.includes(f.clima)).length / ps.length;
-    if (f.estilo) t += 3 * ps.filter((p) => p.estilos?.includes(f.estilo)).length / ps.length;
+    if (f.estilo.length) t += 3 * ps.filter((p) => p.estilos?.some((e) => f.estilo.includes(e))).length / ps.length;
     if (f.color && ps.some((p) => KK.familia(p.colores?.[0]) === f.color)) { t += 3; razones.unshift('lleva ' + KK.FAMILIAS[f.color].toLowerCase()); }
     if (f.paleta) { const cara = ps.filter((p) => ['top', 'vestido', 'abrigo'].includes(KK.CATEGORIAS[p.categoria].ranura) && p.colores?.[0]); if (cara.length) { const v = cara.reduce((s, p) => s + KK.favorece(p.colores[0], f.paleta), 0) / cara.length; t += 3 * v; if (v > .7) razones.unshift('favorece tu paleta ' + KK.PALETAS[f.paleta].n.split(' ')[0].toLowerCase()); } }
     const telas = (l) => ps.filter((p) => l.includes(p.tela)).length;
     if (f.humedo || f.clima === 'calido') { t += .6 * telas(['algodon', 'lino']) - .9 * telas(['cuero', 'punto', 'sintetico']); if (f.humedo && telas(['algodon', 'lino'])) razones.unshift('telas frescas para la humedad'); }
-    if (f.clima === 'frio') t += .6 * telas(['punto', 'cuero']) - .7 * ps.filter((p) => p.largo === 'corto').length;
-    if (f.clima === 'lluvia') t -= .8 * telas(['seda', 'lino']) + .4 * ps.filter((p) => p.largo === 'largo').length;
+    if (f.clima === 'frio') t += .6 * telas(['punto', 'cuero']) - .7 * ps.filter((p) => p.largo === 'corto' && KK.CON_LARGO.includes(p.categoria)).length;
+    if (f.clima === 'lluvia') t -= .8 * telas(['seda', 'lino']) + .4 * ps.filter((p) => p.largo === 'largo' && KK.CON_LARGO.includes(p.categoria)).length;
     t += .5 * ps.filter((p) => p.favorito).length;
     ps.forEach((p) => { const u = usos.ultimo[p.id]; if (u) { const d = (dia - KK.desdeFecha(u)) / 864e5; if (d < 4) t -= 1.2; } });
     const olvidada = ps.find((p) => !usos.n[p.id] && !p.muestra); if (olvidada) { t += .4; razones.push('estrenas ' + olvidada.nombre); }
     return [t, razones];
   };
 
-  KK.recomendar = ({ ocasion = '', clima = KK.ajustes().clima, semilla = KK.fecha(), cuantos = 3, fija, estilo = '', color = '', humedo = false } = {}) => {
+  KK.recomendar = ({ ocasion = '', clima = KK.ajustes().clima, semilla = KK.fecha(), cuantos = 3, fija, estilo = [], color = '', humedo = false } = {}) => {
+    ocasion = [ocasion].flat().filter(Boolean); estilo = [estilo].flat().filter(Boolean);
     const R = KK.azar(semilla + ocasion + clima), dia = new Date(), usos = KK.usos();
     const hay = KK.prendas({ estado: 'closet' }); const por = (r) => hay.filter((p) => KK.CATEGORIAS[p.categoria].ranura === r);
     const G = { top: por('top'), bajo: por('bajo'), vestido: por('vestido'), abrigo: por('abrigo'), zapatos: por('zapatos'), bolso: por('bolso'), acc: por('acc') };

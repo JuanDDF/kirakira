@@ -8,7 +8,7 @@
    ===================================================================== */
 {
   const KK = window.KK; const { esc, $, $$ } = KK; const A = KK.almacen;
-  const CALIDAD = { rapida: 'Rápida (gasta poco)', detallada: 'Detallada (gasta unas 14 veces más)' };
+  const CALIDAD = { rapida: 'Rápida (gasta poco)', detallada: 'Detallada (gasta unas 12 veces más)' };
   const ERRORES = {
     clave: 'La clave no coincide con la de tu servidor.', 'sin-clave': 'Al servidor le falta el secreto CLAVE (mínimo 12 caracteres).', 'sin-ai': 'Al servidor le falta el binding de Workers AI con el nombre AI.',
     cupo: 'Se acabó el cupo gratuito de hoy. Vuelve a las 7 p. m. de Colombia, cuando se renueva.', filtro: 'El filtro del modelo rechazó la imagen. Prueba con otra foto o con otras prendas.', tamano: 'Las fotos pesan demasiado.', vacio: 'El modelo no devolvió una imagen. Inténtalo otra vez.',
@@ -19,10 +19,14 @@
   const TELA = { algodon: 'cotton', lino: 'linen', denim: 'denim', punto: 'knit wool', cuero: 'leather', seda: 'silk satin', sintetico: 'synthetic fabric' };
 
   /* ---------- Medidor de cupo (estimado, cuenta lo generado en este dispositivo) ---------- */
-  const CUPO = 10000, COSTO = { rapida: 130, detallada: 1800 };
+  // Tarifa oficial de Cloudflare en neuronas: [por imagen creada (se cobra mínimo 1 megapíxel), por megapíxel de cada foto enviada]
+  // https://developers.cloudflare.com/workers-ai/platform/pricing/  (revisada en diciembre de 2026)
+  const CUPO = 10000, TARIFA = { rapida: [104.2, 21.48], detallada: [1363.64, 181.82] };
+  const costo = (cal, mp = .8) => TARIFA[cal][0] + TARIFA[cal][1] * mp; // un look típico envía unos 0,8 megapíxeles
+  const megas = (l) => l.reduce((s, c) => s + c.width * c.height, 0) / 1048576;
   const gastado = () => { const c = KK.local.leer('cupo', null); return c && c.dia === new Date().toISOString().slice(0, 10) ? c.n : 0; };
-  const gastar = (n) => KK.local.poner('cupo', { dia: new Date().toISOString().slice(0, 10), n: Math.min(CUPO, gastado() + n) });
-  KK.medidorCupo = () => { const q = CUPO - gastado(); return `<div class="cupo"><span>Cupo de hoy: ${Math.round(q / CUPO * 100)} % libre</span><meter min="0" max="${CUPO}" value="${q}"></meter><small>Te alcanza para unas ${Math.floor(q / COSTO.rapida)} rápidas o ${Math.floor(q / COSTO.detallada)} detalladas. Es un estimado de este celular. Se renueva a las 7 p. m.</small></div>`; };
+  const gastar = (n) => KK.local.poner('cupo', { dia: new Date().toISOString().slice(0, 10), n: KK.limitar(gastado() + n, 0, CUPO) });
+  KK.medidorCupo = () => { const q = CUPO - gastado(); return `<div class="cupo"><span>Cupo de hoy: ${Math.round(q / CUPO * 100)} % libre (${Math.round(gastado()).toLocaleString('es')} de 10.000 neuronas)</span><meter min="0" max="${CUPO}" value="${q}"></meter><small>Te alcanza para unas ${Math.floor(q / costo('rapida'))} rápidas o ${Math.floor(q / costo('detallada'))} detalladas. Cuenta lo generado en este dispositivo. Se renueva a las 7 p. m.</small></div>`; };
 
   /* ---------- Huella y memoria ---------- */
   const resumen = (s) => { let a = 0xdeadbeef, b = 0x41c6ce57; for (const c of s) { const n = c.codePointAt(0); a = Math.imul(a ^ n, 2654435761); b = Math.imul(b ^ n, 1597334677); } a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909); return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36); };
@@ -111,13 +115,19 @@
       for (const [i, p] of g0.entries()) { const im = await KK.imagen.cargar(await A.url(p.fotos.frente)); const k = Math.min((cw - 16) / im.naturalWidth, (ch - 16) / im.naturalHeight), w = im.naturalWidth * k, a = im.naturalHeight * k; g.drawImage(im, (i % col) * cw + (cw - w) / 2, Math.floor(i / col) * ch + (ch - a) / 2, w, a); }
       salen.push(c);
     }
-    const ropa = l.map((p) => `${TIPO[p.categoria] || 'garment'} "${p.nombre}"${p.colores?.length ? ` (colors ${p.colores.slice(0, 3).join(', ')})` : ''}${p.tela ? `, made of ${TELA[p.tela]}` : ''}${p.largo ? `, ${LARGO[p.largo]}` : ''}`).join('; ');
-    const prompt = `${real ? 'Photorealistic full-body fashion photo of the same person shown in the first image. The second image is a close-up of their face: keep the same face, hairstyle, skin tone and body shape.' : 'Polished full-body fashion illustration of the same adult character wearing the same outfit as in the first image. Keep the face, hairstyle and skin tone, and keep the silhouette, cut and length of every garment as drawn there.'} They are fully dressed, wearing exactly the garments shown in the remaining reference images: ${ropa}. ${real ? 'Replace the clothes from the first image. ' : ''}Match each garment's color, print, length, width and shape, with natural fabric folds and fit. Wide or full-length trousers stay wide and full-length, falling over the shoes. Do not tuck, cuff, shorten or restyle anything. One person only, standing, front view, head to shoes visible, plain light background, soft studio light, no text.`;
-    const f = new FormData(); f.append('prompt', prompt);
-    for (const [i, c] of salen.entries()) f.append('input_image_' + i, await KK.imagen.aBlob(c, 'image/jpeg', .92), i + '.jpg');
-    return f;
+    const ropa = l.map((p) => `${KK.tipoDe(p) ? KK.tipoDe(p)[1] + (p.categoria === 'chaquetas' ? ' worn open over the top' : '') : TIPO[p.categoria] || 'garment'} "${p.nombre}"${p.colores?.length ? ` (colors ${p.colores.slice(0, 3).join(', ')})` : ''}${p.tela ? `, made of ${TELA[p.tela]}` : ''}${p.largo && KK.CON_LARGO.includes(p.categoria) ? `, ${LARGO[p.largo]}` : ''}`).join('; ');
+    const prompt = `${real ? 'Photorealistic full-body fashion photo of the same person shown in the first image. The second image is a close-up of their face: keep the same face, hairstyle, skin tone and body shape.' : 'Polished full-body fashion illustration of the same adult character wearing the same outfit as in the first image. Keep the face, hairstyle and skin tone, and keep the silhouette, cut and length of every garment as drawn there.'} They are fully dressed, wearing exactly the garments shown in the remaining reference images: ${ropa}. ${real ? 'Replace the clothes from the first image. ' : ''}Match each garment's color, print, length, width and shape, with natural fabric folds and fit. Wide or full-length trousers stay wide and full-length, falling over the shoes. Do not tuck, cuff, shorten or restyle anything. One person only, standing, front view, head to shoes visible, soft even studio light, no text. The whole background, wall and floor alike, is one solid flat color ${KK.fondoSim()}, seamless and uniform from edge to edge, with only a faint contact shadow under the shoes.`;
+    return { prompt, imagenes: salen };
   };
-  const aImagen = async (b64) => { const t = Uint8Array.from(atob(b64), (x) => x.charCodeAt(0)); const c = await KK.imagen.abrir(new Blob([t], { type: t[0] === 0x89 ? 'image/png' : 'image/jpeg' }), 1600); return KK.imagen.aBlob(c, 'image/webp', .9); };
+  // Un solo camino hacia el servidor para looks y prendas: pide, descuenta del cupo y devuelve la imagen
+  const generar = async (prompt, imagenes, cal) => {
+    const f = new FormData(); f.append('prompt', prompt);
+    for (const [i, c] of imagenes.entries()) f.append('input_image_' + i, await KK.imagen.aBlob(c, 'image/jpeg', .92), i + '.jpg');
+    try { const r = await llamar({ method: 'POST', body: f, headers: { 'X-Calidad': cal } }); gastar(costo(cal, megas(imagenes))); return await aLienzo(r.image); }
+    catch (x) { if (x.message === ERRORES.cupo) gastar(CUPO); throw x; }
+  };
+  KK.generador = { lista, pedir: generar, CALIDAD };
+  const aLienzo = async (b64) => { const t = Uint8Array.from(atob(b64), (x) => x.charCodeAt(0)); return KK.imagen.abrir(new Blob([t], { type: t[0] === 0x89 ? 'image/png' : 'image/jpeg' }), 1600); };
 
   /* ---------- Pantallas ---------- */
   let ocupado = false;
@@ -138,22 +148,27 @@
       const cal = KK.marcadas(d, 'cal')[0] || 'rapida'; KK.local.poner('calidad', cal); e.currentTarget.disabled = true; $('[data-mano]', d).disabled = true;
       const zona = $('[data-zona]', d), previo = zona.innerHTML; zona.innerHTML = '<div class="revelando" role="status"><i></i><p>Revelando tu foto. Puedes cerrar esta ventana: te aviso cuando esté.</p></div>';
       try {
-        const r = await llamar({ method: 'POST', body: await preparar(piezas), headers: { 'X-Calidad': cal } });
-        gastar(COSTO[cal]);
-        await KK.guardarSimulacion(piezas, await A.guardarImagen(await aImagen(r.image)), id);
+        const p = await preparar(piezas); const foto = KK.imagen.fondoParejo(await generar(p.prompt, p.imagenes, cal), KK.fondoSim());
+        await KK.guardarSimulacion(piezas, await A.guardarImagen(await KK.imagen.aBlob(foto, 'image/webp', .9)), id);
         const abierta = d.open; if (abierta) { d.close(); KK.verSimulacion(id); } else KK.aviso('Tu simulación está en Favoritos');
-      } catch (x) { if (x.message === ERRORES.cupo) gastar(CUPO); KK.reportar(x); if (d.open) { zona.innerHTML = previo; $('[data-ok]', d).disabled = false; $('[data-mano]', d).disabled = false; } } finally { ocupado = false; }
+      } catch (x) { KK.reportar(x); if (d.open) { zona.innerHTML = previo; $('[data-ok]', d).disabled = false; $('[data-mano]', d).disabled = false; } } finally { ocupado = false; }
     };
   };
 
   KK.verSimulacion = (id) => {
     const s = viva(A.uno('simulaciones', id)); if (!s) return; let i = 0;
-    const d = KK.dialogo({ titulo: s.nombre, icono: 'camara', ancho: 640, cuerpo: `<div class="ficha-prenda"><div><div class="vista-ia"><img alt="${esc(s.nombre)}" data-ref="${esc(s.refs[0])}"></div>${s.refs.length > 1 ? `<div class="versiones">${s.refs.map((r, n) => `<button type="button" data-n="${n}" aria-pressed="${!n}" aria-label="Versión ${s.refs.length - n}"><img alt="" data-ref="${esc(r)}"></button>`).join('')}</div>` : ''}<p class="pista" data-origen>${etiqueta(s, s.refs[0])}</p></div><div>${KK.campo('sn', 'Nombre', s.nombre, 'maxlength="60"')}<ul class="lleva">${s.piezas.map((x) => KK.prenda(x.prenda)).filter(Boolean).map((p) => `<li><span><img alt="" data-ref="${esc(p.fotos.frente)}"><span>${esc(p.nombre)}${p.estado === 'deseo' ? ' (por comprar)' : ''}</span></span></li>`).join('')}</ul><p class="pista">Es una aproximación: el ajuste real de la prenda puede cambiar.</p></div></div>`, pie: `<button type="button" class="boton" data-tirar>${KK.icono('papelera', 20)}<span>Tirar</span></button><button type="button" class="boton" data-bajar>${KK.icono('guardar', 20)}<span>Descargar</span></button><button type="button" class="boton" data-subir>Subir foto</button><button type="button" class="boton" data-otra>Otra versión</button><button type="button" class="boton principal" data-probar>${KK.icono('probador', 20)}<span>Abrir en el probador</span></button>` });
+    const d = KK.dialogo({ titulo: s.nombre, icono: 'camara', ancho: 640, cuerpo: `<div class="ficha-prenda"><div><div class="vista-ia"><img alt="${esc(s.nombre)}" data-ref="${esc(s.refs[0])}"></div>${s.refs.length > 1 ? `<div class="versiones">${s.refs.map((r, n) => `<button type="button" data-n="${n}" aria-pressed="${!n}" aria-label="Versión ${s.refs.length - n}"><img alt="" data-ref="${esc(r)}"></button>`).join('')}</div>` : ''}<p class="pista" data-origen>${etiqueta(s, s.refs[0])}</p></div><div>${KK.campo('sn', 'Nombre', s.nombre, 'maxlength="60"')}<ul class="lleva">${s.piezas.map((x) => KK.prenda(x.prenda)).filter(Boolean).map((p) => `<li><span><img alt="" data-ref="${esc(p.fotos.frente)}"><span>${esc(p.nombre)}${p.estado === 'deseo' ? ' (por comprar)' : ''}</span></span></li>`).join('')}</ul><p class="pista">Es una aproximación: el ajuste real de la prenda puede cambiar.</p></div></div>`, pie: `<button type="button" class="boton" data-tirar>${KK.icono('papelera', 20)}<span>Tirar</span></button><button type="button" class="boton" data-bajar>${KK.icono('guardar', 20)}<span>Descargar</span></button><button type="button" class="boton" data-subir>Subir foto</button><button type="button" class="boton" data-fondo>Emparejar fondo</button><button type="button" class="boton" data-otra>Otra versión</button><button type="button" class="boton principal" data-probar>${KK.icono('probador', 20)}<span>Abrir en el probador</span></button>` });
     const seguro = (f) => async (e) => { try { await f(e); } catch (x) { KK.reportar(x); } };
     $$('[data-n]', d).forEach((b) => { b.onclick = () => { i = +b.dataset.n; $('.vista-ia img', d).dataset.ref = s.refs[i]; $('[data-origen]', d).textContent = etiqueta(s, s.refs[i]); $$('[data-n]', d).forEach((q) => q.setAttribute('aria-pressed', q === b)); }; });
     $('#sn', d).onchange = seguro((e) => A.guardar('simulaciones', { ...A.uno('simulaciones', id), nombre: e.target.value.trim() || s.nombre }));
     $('[data-bajar]', d).onclick = seguro(async () => { const im = await KK.imagen.cargar(await A.url(s.refs[i])); const c = KK.imagen.lienzo(im.naturalWidth, im.naturalHeight); KK.imagen.pincel(c).drawImage(im, 0, 0); await KK.descargar(await KK.imagen.aBlob(c, 'image/png'), 'simulacion.png'); });
     $('[data-tirar]', d).onclick = seguro(async () => { d.close(); const x = A.uno('simulaciones', id); await A.tirar('simulaciones', x); KK.aviso('A la papelera', 'ok', () => A.recuperar('simulaciones', x)); });
+    // Para fotos ya guardadas: no gasta cupo y la versión anterior se conserva
+    $('[data-fondo]', d).onclick = seguro(async () => {
+      const im = await KK.imagen.cargar(await A.url(s.refs[i])), c = KK.imagen.lienzo(im.naturalWidth, im.naturalHeight); KK.imagen.pincel(c).drawImage(im, 0, 0);
+      const p = KK.imagen.fondoParejo(c, KK.fondoSim()); if (p === c) return KK.aviso('En esta foto no pude separar bien el fondo. Prueba con Otra versión.', 'error');
+      await KK.guardarSimulacion(s.piezas, await A.guardarImagen(await KK.imagen.aBlob(p, 'image/webp', .9)), id, s.origenes?.[s.refs[i]] || 'ia'); d.close(); KK.verSimulacion(id); KK.aviso('Fondo parejo. La versión anterior sigue guardada');
+    });
     $('[data-subir]', d).onclick = () => { d.close(); KK.subirFotoLook(s.piezas, id); };
     $('[data-otra]', d).onclick = () => { d.close(); KK.abrirProbador({ piezas: s.piezas }); KK.nuevaSimulacion(s.piezas); };
     $('[data-probar]', d).onclick = () => { d.close(); KK.abrirProbador({ piezas: s.piezas }); };
@@ -161,11 +176,16 @@
 
   KK.ventanaGenerador = () => {
     const c = conexion();
-    return KK.ventana({ titulo: 'Simulador con IA', icono: 'camara', cuerpo: KK.EN_CLAUDE ? '<p>Dentro de Claude no se puede conectar un generador. Funciona en tu copia publicada en GitHub Pages; aquí puedes traer las fotos hechas en Gemini o ChatGPT.</p>' : `${KK.medidorCupo()}<p>Conecta tu servidor gratuito de Cloudflare. Los pasos están en LEEME.md.</p>${KK.campo('sim-url', 'Dirección del servidor', c.url, 'type="url" placeholder="https://kirakira.tu-usuario.workers.dev" autocomplete="off"')}${KK.campo('sim-clave', 'Clave', c.clave, 'type="password" autocomplete="off"')}<div class="acciones">${KK.boton('Crear clave', 'sim-crear')}${KK.boton('Copiar clave', 'sim-copiar')}${KK.boton('Guardar y probar', 'sim-probar', { clase: 'principal' })}</div><p class="pista">Ambas quedan solo en este dispositivo y no van en el respaldo.</p>` });
+    return KK.ventana({ titulo: 'Simulador con IA', icono: 'camara', cuerpo: KK.EN_CLAUDE ? '<p>Dentro de Claude no se puede conectar un generador. Funciona en tu copia publicada en GitHub Pages; aquí puedes traer las fotos hechas en Gemini o ChatGPT.</p>' : `${KK.medidorCupo()}<div class="acciones">${KK.boton('Corregir con el dato de Cloudflare', 'cupo-real')}</div><p class="sub">Fondo de las simulaciones</p><div class="tonos">${Object.entries(KK.FONDOS_SIM).map(([k, [n, h]]) => `<button type="button" data-accion="fondo-sim" data-k="${k}" aria-pressed="${KK.fondoSim() === h}" aria-label="${n}" title="${n}" style="background:${h}"></button>`).join('')}</div><p>Conecta tu servidor gratuito de Cloudflare. Los pasos están en LEEME.md.</p>${KK.campo('sim-url', 'Dirección del servidor', c.url, 'type="url" placeholder="https://kirakira.tu-usuario.workers.dev" autocomplete="off"')}${KK.campo('sim-clave', 'Clave', c.clave, 'type="password" autocomplete="off"')}<div class="acciones">${KK.boton('Crear clave', 'sim-crear')}${KK.boton('Copiar clave', 'sim-copiar')}${KK.boton('Guardar y probar', 'sim-probar', { clase: 'principal' })}</div><p class="pista">Ambas quedan solo en este dispositivo y no van en el respaldo.</p>` });
   };
   const apuntar = () => KK.local.poner('generador', { url: $('#sim-url').value.trim(), clave: $('#sim-clave').value.trim() });
   Object.assign(KK.acciones, {
     simular: () => { const p = KK.lookActual(); if (!p.length) return KK.aviso('Primero arma un look', 'error'); const s = guardada(p); return s ? KK.verSimulacion(s.id) : KK.nuevaSimulacion(p); },
+    'fondo-sim': (el) => KK.ajustar({ fondoSim: el.dataset.k }),
+    'cupo-real': () => {
+      const d = KK.dialogo({ titulo: 'Corregir el cupo', icono: 'lista', ancho: 460, cuerpo: `<ol class="pasos"><li>Entra a <a href="https://dash.cloudflare.com/?to=/:account/ai/workers-ai" target="_blank" rel="noopener noreferrer">Cloudflare, sección Workers AI</a>.</li><li>Busca las neuronas usadas hoy. El día empieza a las 7 p. m. de Colombia.</li><li>Escribe aquí ese número.</li></ol>${KK.campo('nr', 'Neuronas usadas hoy', Math.round(gastado()), 'type="number" min="0" inputmode="numeric"')}`, pie: '<button type="button" class="boton principal" data-ok>Guardar</button>' });
+      $('[data-ok]', d).onclick = () => { const n = parseFloat($('#nr', d).value); if (!(n >= 0)) return KK.aviso('Escribe un número', 'error'); gastar(n - gastado()); d.close(); KK.repintar(); KK.aviso('Cupo corregido'); };
+    },
     'foto-nueva': () => KK.subirFotoLook([]),
     'ver-sim': (el) => { $$('dialog[open]').forEach((x) => x.close()); KK.verSimulacion(el.dataset.id); },
     'sim-crear': () => { const t = new Uint8Array(18); crypto.getRandomValues(t); $('#sim-clave').value = [...t].map((x) => 'abcdefghjkmnpqrstuvwxyz23456789'[x % 31]).join(''); apuntar(); return KK.copiarTexto($('#sim-clave').value); },

@@ -19,13 +19,40 @@
     accesorios: { n: 'Accesorios', uno: 'Accesorio', ranura: 'acc', z: 60, caja: [165, 180, 70] },
   };
   KK.ZONAS = { cabeza: ['Cabeza', [136, 36, 128]], ojos: ['Ojos', [152, 108, 96]], orejas: ['Orejas', [140, 120, 120]], cuello: ['Cuello', [166, 178, 68]], cintura: ['Cintura', [154, 338, 92]], manos: ['Manos', [84, 408, 44]] };
-  KK.ESTILOS = { y2k: 'Y2K', cute: 'Cute', petite: 'Petite', grunge: 'Grunge', romantico: 'Romántico', elegante: 'Elegante', deportivo: 'Deportivo', basico: 'Básico' };
-  KK.OCASIONES = { casual: 'Casual', estudio: 'Estudio o trabajo', salida: 'Salida', formal: 'Formal', deporte: 'Deporte' };
+  KK.ESTILOS = {
+    y2k: 'Y2K', cute: 'Cute', coquette: 'Coquette', petite: 'Petite', romantico: 'Romántico', elegante: 'Elegante', minimalista: 'Minimalista', basico: 'Básico', oficina: 'De oficina', preppy: 'Preppy',
+    streetwear: 'Urbano', deportivo: 'Deportivo', veraniego: 'Veraniego', playero: 'Playero', boho: 'Boho', vintage: 'Vintage', grunge: 'Grunge', gotico: 'Gótico', rockero: 'Rockero', sexy: 'Atrevido', comodo: 'Cómodo',
+  };
+  KK.OCASIONES = {
+    casual: 'Casual', estudio: 'Estudio o trabajo', salida: 'Salida', cita: 'Cita', fiesta: 'Fiesta', concierto: 'Concierto o festival', playa: 'Playa o piscina', viaje: 'Viaje', paseo: 'Paseo o aire libre',
+    formal: 'Formal', boda: 'Boda o ceremonia', deporte: 'Deporte', casa: 'Estar en casa',
+  };
+  // Estilos que ayudan en una ocasión aunque la prenda no la tenga marcada
+  KK.AFINES = { playa: ['playero', 'veraniego'], fiesta: ['sexy', 'elegante'], boda: ['elegante', 'romantico'], formal: ['elegante', 'oficina'], estudio: ['oficina', 'preppy', 'minimalista'], deporte: ['deportivo'], casa: ['comodo'], concierto: ['rockero', 'grunge', 'streetwear'], cita: ['romantico', 'coquette'], paseo: ['veraniego', 'comodo'], viaje: ['comodo', 'basico'], salida: ['streetwear', 'y2k'], casual: ['basico', 'comodo'] };
   KK.LARGOS = { corto: 'Corto', medio: 'A media pierna', largo: 'Largo' };
+  // Qué clase de prenda es, según la categoría: [nombre, descripción para el simulador]
+  KK.TIPOS = {
+    tops: { camiseta: ['Camiseta', 't-shirt'], babytee: ['Baby tee', 'fitted baby tee'], croptop: ['Crop top', 'crop top'], tiras: ['De tiras', 'camisole with thin straps'], strapless: ['Strapless', 'strapless top'], corset: ['Corsé', 'corset top'], camisa: ['Camisa', 'button-up shirt'], blusa: ['Blusa', 'blouse'], polo: ['Polo', 'polo shirt'], body: ['Body', 'bodysuit'], sueter: ['Suéter', 'sweater'], buzo: ['Buzo o hoodie', 'hoodie sweatshirt'], bikini: ['Top de bikini', 'bikini top'] },
+    vestidos: { mini: ['Minivestido', 'mini dress'], veraniego: ['Veraniego', 'light summer dress'], playero: ['De playa', 'beach cover-up dress'], lencero: ['Lencero', 'slip dress'], coctel: ['De cóctel', 'cocktail dress'], gala: ['De gala', 'evening gown'], camisero: ['Camisero', 'shirt dress'], punto: ['De punto', 'knit dress'], enterizo: ['Enterizo', 'jumpsuit'], banador: ['Vestido de baño entero', 'one-piece swimsuit'] },
+    pantalones: { recto: ['Recto', 'straight trousers'], ancho: ['Ancho o palazzo', 'wide-leg trousers'], cargo: ['Cargo', 'cargo pants'], sastre: ['De vestir', 'tailored trousers'], leggings: ['Leggings', 'leggings'], sudadera: ['Sudadera', 'sweatpants'], lino: ['Playero suelto', 'loose beach trousers'], pijama: ['Pijama', 'pajama pants'] },
+    jeans: { skinny: ['Skinny', 'skinny jeans'], recto: ['Recto', 'straight jeans'], mom: ['Mom', 'mom jeans'], ancho: ['Ancho o baggy', 'baggy jeans'], acampanado: ['Acampanado', 'flared jeans'], tirobajo: ['Tiro bajo', 'low-rise jeans'], roto: ['Rasgado', 'ripped jeans'], overol: ['Overol', 'denim overalls'] },
+    faldas: { mini: ['Minifalda', 'mini skirt'], tableada: ['Tableada', 'pleated skirt'], lapiz: ['Lápiz', 'pencil skirt'], vuelo: ['De vuelo', 'flowy skirt'], falshort: ['Falda short', 'skort'], short: ['Short', 'shorts'], bermuda: ['Bermuda', 'bermuda shorts'], pareo: ['Pareo', 'beach sarong'], bikini: ['Panty de bikini', 'bikini bottom'] },
+    chaquetas: { cuero: ['De cuero o biker', 'leather biker jacket'], denim: ['Denim', 'denim jacket'], blazer: ['Blazer', 'blazer'], bomber: ['Bomber', 'bomber jacket'], cardigan: ['Cárdigan', 'cardigan'], hoodie: ['Hoodie con cierre', 'zip-up hoodie'], deportiva: ['Deportiva', 'track jacket'], rompevientos: ['Rompevientos', 'windbreaker'], puffer: ['Acolchada', 'puffer jacket'], gabardina: ['Gabardina', 'trench coat'], abrigo: ['Abrigo', 'coat'], chaleco: ['Chaleco', 'vest'], kimono: ['Kimono o camisa abierta', 'open kimono'] },
+    zapatos: { tenis: ['Tenis', 'sneakers'], botas: ['Botas', 'boots'], botines: ['Botines', 'ankle boots'], tacones: ['Tacones', 'high heels'], sandalias: ['Sandalias', 'sandals'], chanclas: ['Chanclas', 'flip-flops'], baletas: ['Baletas', 'ballet flats'], mocasines: ['Mocasines', 'loafers'], plataforma: ['Plataforma', 'platform shoes'] },
+    bolsos: { hombro: ['De hombro', 'shoulder bag'], cruzado: ['Cruzado', 'crossbody bag'], mano: ['De mano', 'handbag'], tote: ['Tote', 'tote bag'], mochila: ['Mochila', 'backpack'], clutch: ['Clutch', 'clutch'], playero: ['De playa', 'straw beach bag'], rinonera: ['Riñonera', 'belt bag'] },
+    accesorios: { sombrero: ['Sombrero', 'hat'], gorra: ['Gorra', 'cap'], pelo: ['Para el pelo', 'hair accessory'], gafas: ['Gafas', 'glasses'], aretes: ['Aretes', 'earrings'], collar: ['Collar', 'necklace'], panoleta: ['Pañoleta o bufanda', 'scarf'], cinturon: ['Cinturón', 'belt'], pulsera: ['Pulsera o reloj', 'bracelet'], anillo: ['Anillo', 'ring'], guantes: ['Guantes', 'gloves'] },
+  };
+  KK.tipoDe = (p) => KK.TIPOS[p?.categoria]?.[p?.tipo] || null;
+  // Un outfit puede servir para varias ocasiones, climas y estilos. Los guardados antes traían uno solo
+  KK.varios = (o, lista, uno) => (Array.isArray(o?.[lista]) ? o[lista] : [o?.[uno]].filter(Boolean));
+  KK.nombres = (mapa, claves) => claves.map((k) => mapa[k]).filter(Boolean).join(', ');
   KK.TELAS = { algodon: 'Algodón', lino: 'Lino', denim: 'Denim', punto: 'Lana o punto', cuero: 'Cuero', seda: 'Seda o satín', sintetico: 'Sintético' };
-  KK.CON_LARGO = ['vestidos', 'faldas', 'pantalones', 'jeans', 'chaquetas'];
+  KK.CON_LARGO = ['vestidos', 'faldas', 'pantalones', 'jeans'];
   KK.CLIMAS = { calido: 'Cálido', templado: 'Templado', frio: 'Frío', lluvia: 'Lluvia' };
   KK.CARAS = { frente: 'Frente' };
+  // Fondo único de las simulaciones: tonos medios, que no se confunden con ropa blanca ni negra
+  KK.FONDOS_SIM = { perla: ['Gris perla', '#cdd0da'], celeste: ['Celeste', '#b9d9f2'], lila: ['Lila', '#cbbfec'], rosa: ['Rosa', '#f2c1d5'], menta: ['Menta', '#b9e0cf'] };
+  KK.fondoSim = () => (KK.FONDOS_SIM[KK.ajustes().fondoSim] || KK.FONDOS_SIM.perla)[1];
 
   // Guía de fotografía: qué mostrar según la prenda
   const plano = 'Extiéndela sobre una sábana o piso de un solo color que contraste. Foto desde arriba, sin sombra tuya.';
@@ -68,7 +95,13 @@
     ],
   };
   KK.ajustes = () => ({ ...BASE, ...(A.uno('ajustes', 'general') || {}) });
-  KK.ajustar = (cambios) => A.guardar('ajustes', { ...KK.ajustes(), ...cambios });
+  // Cada ajuste recuerda cuándo cambió: así dos dispositivos no se pisan el tema con la nota
+  KK.ajustar = (cambios) => { const a = KK.ajustes(), t = Date.now(); return A.guardar('ajustes', { ...a, ...cambios, tiempos: { ...a.tiempos, ...Object.fromEntries(Object.keys(cambios).map((k) => [k, t])) } }); };
+  KK.combinarAjustes = (mio, suyo) => {
+    const [base, otro] = (suyo.actualizado || 0) >= (mio.actualizado || 0) ? [suyo, mio] : [mio, suyo]; const r = { ...base, tiempos: { ...base.tiempos } };
+    for (const [k, t] of Object.entries(otro.tiempos || {})) if (t > (base.tiempos?.[k] || 0)) { r[k] = otro[k]; r.tiempos[k] = t; }
+    return r;
+  };
 
   /* ---------- Prendas ---------- */
   // Las muestras no se copian a tu memoria: solo se guarda lo que edites de ellas
@@ -77,7 +110,9 @@
     const m = KK.ajustes().muestras ? KK.muestras.prendas.filter((p) => !ids.has(p.id)) : [];
     return [...mias.filter((p) => !p.muestra || KK.ajustes().muestras).sort((a, b) => b.creado - a.creado), ...m].filter((p) => !estado || p.estado === estado);
   };
-  KK.prenda = (id) => A.uno('prendas', id) || KK.muestras.prendas.find((p) => p.id === id);
+  // Una prenda vaciada de la papelera ya no tiene datos: se trata como si no existiera, para que sus outfits se sigan viendo
+  KK.prenda = (id) => { const p = A.uno('prendas', id); return p && !p.vaciado ? p : KK.muestras.prendas.find((m) => m.id === id); };
+  KK.mismasPrendas = (a, b) => { const k = (l) => [...new Set(l.map((x) => x.prenda))].sort().join(); return k(a) === k(b); };
   KK.guardarPrenda = (p) => {
     if (!KK.CATEGORIAS[p.categoria]) throw new Error('Elige una categoría.');
     if (!p.fotos?.frente) throw new Error('Falta la foto del frente.');

@@ -3,7 +3,7 @@
    ===================================================================== */
 {
   const KK = window.KK; const { esc, $, $$ } = KK; const A = KK.almacen;
-  const hoy = new Date(); const ag = { a: hoy.getFullYear(), m: hoy.getMonth() }; const fv = { sec: 'prendas' };
+  const hoy = new Date(); const ag = { a: hoy.getFullYear(), m: hoy.getMonth() }; const fv = { sec: 'prendas', ocasion: [], clima: [], estilo: [] };
 
   KK.agendar = (fecha, o) => A.guardar('agenda', { id: fecha, piezas: o.piezas, outfit: o.id || '', nombre: o.nombre || '', usado: false, borrado: false });
 
@@ -14,6 +14,7 @@
       return KK.ventana({ titulo: 'Agenda de outfits', icono: 'agenda', clase: 'llena', cuerpo: `<div class="mes"><button type="button" class="boton" data-accion="mes" data-d="-1" aria-label="Mes anterior">◀</button><h3>${mes[0].toUpperCase() + mes.slice(1)}</h3><button type="button" class="boton" data-accion="mes" data-d="1" aria-label="Mes siguiente">▶</button></div><div class="calendario">${['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'].map((d) => `<b>${d}</b>`).join('')}${'<span></span>'.repeat(hueco)}${Array.from({ length: dias }, (_, i) => { const f = KK.fecha(new Date(ag.a, ag.m, i + 1)), r = A.uno('agenda', f), hay = r && !r.borrado; return `<button type="button" data-accion="ver-dia" data-fecha="${f}" class="${f === f0 ? 'hoy' : ''} ${hay && r.usado ? 'usado' : ''}" aria-label="${i + 1}${hay ? ', con outfit' : ''}"><i>${i + 1}</i>${hay ? KK.figura(r.piezas) : ''}</button>`; }).join('')}</div><p class="pista">Toca un día para planear qué ponerte. Los días en ${KK.icono('favoritos', 16)} ya los usaste y cuentan para las recomendaciones.</p>` });
     },
   };
+  document.addEventListener('change', (e) => { const k = e.target.dataset.fav; if (k) { fv[k] = KK.elegidas(e.target); KK.repintar(); } });
   KK.acciones.mes = (el) => { const d = new Date(ag.a, ag.m + +el.dataset.d, 1); ag.a = d.getFullYear(); ag.m = d.getMonth(); KK.repintar(); };
   KK.acciones['ver-dia'] = (el) => {
     const f = el.dataset.fecha, r = A.uno('agenda', f), hay = r && !r.borrado; const t = KK.desdeFecha(f).toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long' }); const os = KK.outfits();
@@ -25,9 +26,22 @@
   /* ---------- Favoritos ---------- */
   const SEC = { prendas: ['Prendas', 'closet'], outfits: ['Outfits', 'probador'], simulaciones: ['Simulaciones', 'camara'], deseos: ['Futuras compras', 'bolsa'], inspiracion: ['Inspiración', 'mariposa'], listas: ['Mis listas', 'lista'] };
   const precio = (s) => { const n = String(s || '').replace(/[^\d.,]/g, ''); if (!n) return 0; const m = n.match(/[.,](\d{1,2})$/); return m ? Number(n.slice(0, m.index).replace(/[.,]/g, '') + '.' + m[1]) : Number(n.replace(/[.,]/g, '')); };
+  const listaOutfits = (l) => { const fav = l.filter((o) => o.favorito), otros = l.filter((o) => !o.favorito); return l.length ? `${fav.length ? `<div class="rejilla">${fav.map((o) => KK.tarjetaOutfit(o)).join('')}</div>` : '<p>Toca el corazón de un outfit para subirlo aquí.</p>'}${otros.length ? `<h3>Todos los guardados</h3><div class="rejilla">${otros.map((o) => KK.tarjetaOutfit(o)).join('')}</div>` : ''}` : KK.vacio('probador', 'Todavía no guardas outfits', 'Arma uno en el probador o guarda una recomendación del inicio.', KK.boton('Ir al probador', 'ir', { data: { v: 'probador' }, clase: 'principal' })); };
   const partes = {
     prendas: () => { const l = KK.prendas().filter((p) => p.favorito); return l.length ? `<div class="rejilla">${l.map((p) => KK.tarjetaPrenda(p)).join('')}</div>` : KK.vacio('favoritos', 'Sin prendas favoritas', 'Toca el corazón de una prenda y aparecerá aquí.', KK.boton('Ver mi clóset', 'ir', { data: { v: 'closet' } })); },
-    outfits: () => { const l = KK.outfits(); const fav = l.filter((o) => o.favorito), otros = l.filter((o) => !o.favorito); return l.length ? `${fav.length ? `<div class="rejilla">${fav.map((o) => KK.tarjetaOutfit(o)).join('')}</div>` : '<p>Toca el corazón de un outfit para subirlo aquí.</p>'}${otros.length ? `<h3>Todos los guardados</h3><div class="rejilla">${otros.map((o) => KK.tarjetaOutfit(o)).join('')}</div>` : ''}` : KK.vacio('probador', 'Todavía no guardas outfits', 'Arma uno en el probador o guarda una recomendación del inicio.', KK.boton('Ir al probador', 'ir', { data: { v: 'probador' }, clase: 'principal' })); },
+    outfits: () => {
+      const todos = KK.outfits(); const toca = (k, tiene) => !fv[k].length || fv[k].some((x) => tiene.includes(x)); const hayFiltro = fv.ocasion.length + fv.clima.length + fv.estilo.length;
+      // El estilo sale del outfit o, si no lo tiene, de sus prendas
+      const estilos = (o) => (o.estilos?.length ? o.estilos : o.piezas.flatMap((x) => KK.prenda(x.prenda)?.estilos || []));
+      const l = todos.filter((o) => toca('ocasion', KK.varios(o, 'ocasiones', 'ocasion')) && toca('clima', KK.varios(o, 'climas', 'clima')) && toca('estilo', estilos(o)));
+      const filtro = (k, n, o, todo) => `<select multiple data-fav="${k}" data-todo="${todo}" aria-label="${n}">${Object.entries(o).map(([c, t]) => `<option value="${c}" ${fv[k].includes(c) ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
+      const barra = todos.length ? `<div class="filtros-fav">${filtro('ocasion', 'Ocasión', KK.OCASIONES, 'Toda ocasión')}${filtro('clima', 'Clima', KK.CLIMAS, 'Todo clima')}${filtro('estilo', 'Estilo', KK.ESTILOS, 'Todo estilo')}</div>` : '';
+      // Fotos simuladas que nunca se guardaron como outfit: antes solo se veían en Simulaciones
+      const sueltas = hayFiltro ? [] : A.todos('simulaciones').filter((s) => s.refs?.length && s.piezas?.length && !todos.some((o) => KK.mismasPrendas(o.piezas, s.piezas))).sort((a, b) => b.actualizado - a.actualizado);
+      const extra = sueltas.length ? `<h3>Simulados sin guardar</h3><p>Tienen foto, pero aún no son outfits.</p><div class="rejilla">${sueltas.map((s) => `<article class="outfit"><button type="button" class="sim-foto" data-accion="ver-sim" data-id="${esc(s.id)}" aria-label="${esc(s.nombre)}"><img loading="lazy" alt="" data-ref="${esc(s.refs[0])}"></button><div class="prenda-pie"><span class="prenda-nombre">${esc(s.nombre)}</span></div>${KK.boton('Guardar como outfit', 'sim-a-outfit', { data: { id: s.id } })}</article>`).join('')}</div>` : '';
+      if (hayFiltro && !l.length) return barra + KK.vacio('lupa', 'Ningún outfit con esos filtros', 'Quita alguno, o edita un outfit en el probador para marcarle más ocasiones.');
+      return (KK.franjaNube?.() || '') + barra + listaOutfits(l) + extra;
+    },
     simulaciones: () => { const l = A.todos('simulaciones').filter((s) => s.refs?.length).sort((a, b) => b.actualizado - a.actualizado); return l.length ? `<div class="rejilla">${l.map((s) => `<article class="outfit"><button type="button" class="sim-foto" data-accion="ver-sim" data-id="${esc(s.id)}" aria-label="${esc(s.nombre)}"><img loading="lazy" alt="" data-ref="${esc(s.refs[0])}"></button><div class="prenda-pie"><span class="prenda-nombre">${esc(s.nombre)}</span></div></article>`).join('')}</div>` : KK.vacio('camara', 'Sin simulaciones todavía', 'Arma un look, toca Simular y genera o sube una foto. Todas se quedan aquí.', KK.boton('Ir al probador', 'ir', { data: { v: 'probador' }, clase: 'principal' })); },
     deseos: () => { const l = KK.prendas({ estado: 'deseo' }); const t = l.reduce((s, p) => s + precio(p.precio), 0); return `<div class="acciones">${KK.boton('Agregar a futuras compras', 'agregar-prenda', { icono: 'mas', clase: 'principal', data: { estado: 'deseo' } })}${t ? `<span class="placa">Suma ${t.toLocaleString('es')}</span>` : ''}</div>${l.length ? `<div class="rejilla">${l.map((p) => KK.tarjetaPrenda(p, { extra: p.precio ? `<span class="precio">${esc(p.precio)}</span>` : '' })).join('')}</div>` : KK.vacio('bolsa', 'Nada en la mira', 'Agrega algo que quieras comprar y pruébalo con tu ropa antes de gastar.')}`; },
     inspiracion: () => { const l = A.todos('inspiracion').sort((a, b) => b.creado - a.creado); return `<div class="acciones">${KK.boton('Agregar inspiración', 'nueva-inspo', { icono: 'mas', clase: 'principal' })}</div>${l.length ? `<div class="corcho">${l.map((x) => `<button type="button" data-accion="ver-inspo" data-id="${esc(x.id)}">${x.foto ? `<img loading="lazy" alt="" data-ref="${esc(x.foto)}">` : KK.icono('enlace', 48)}<span>${esc(x.nota || 'Sin nota')}</span></button>`).join('')}</div>` : KK.vacio('mariposa', 'Tu corcho está vacío', 'Guarda pines, portadas, cuadros o capturas que te inspiren.')}`; },
@@ -35,6 +49,7 @@
   };
   KK.vistas.favoritos = { titulo: 'Favoritos', pintar: () => KK.ventana({ titulo: 'Favoritos', icono: 'favoritos', clase: 'llena', cuerpo: `<div class="pestanas grandes" role="tablist">${Object.entries(SEC).map(([k, [n, i]]) => `<button type="button" role="tab" data-accion="sec-fav" data-s="${k}" aria-selected="${fv.sec === k}">${KK.icono(i, 24)}<span>${n}</span></button>`).join('')}</div>${partes[fv.sec]()}` }) };
   Object.assign(KK.acciones, {
+    'sim-a-outfit': async (el) => { const s = A.uno('simulaciones', el.dataset.id); await A.guardar('outfits', { id: KK.id('o'), nombre: s.nombre, piezas: KK.copia(s.piezas), ocasiones: [], climas: [], estilos: [] }); KK.aviso('Outfit guardado. Ábrelo en el probador para marcar sus ocasiones.'); },
     'ir-seccion': (el) => { fv.sec = el.dataset.s; KK.ir('favoritos'); },
     'sec-fav': (el) => { fv.sec = el.dataset.s; KK.repintar(); },
     'tirar-lista': async (el) => { const l = A.uno('listas', el.dataset.id); await A.tirar('listas', l); KK.aviso('Lista quitada', 'ok', () => A.recuperar('listas', l)); },

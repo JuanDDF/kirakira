@@ -25,8 +25,8 @@
   const corazon = (x, y, s, c) => `<path transform="translate(${x} ${y}) scale(${s})" d="M0 9C-14 -1 -9 -11 -3 -9C-1 -8 0 -6 0 -5C0 -6 1 -8 3 -9C9 -11 14 -1 0 9Z" fill="${c}" stroke="${tono(c, -.45)}" stroke-width="1.6"/>`;
 
   /* ---------- Muñeca ---------- */
-  const PIEL = { clara: '#ffe3d3', media: '#f3c3a0', canela: '#c98d65', morena: '#8c5a3e' };
-  const PELO = { negro: '#2b2440', castaño: '#7a4a35', rubio: '#f2cd7a', rosa: '#ff9ccb', lila: '#b79cf5', azul: '#6fb6f0' };
+  const PIEL = { porcelana: '#fff0e6', clara: '#ffe3d3', media: '#f3c3a0', 'trigueña': '#dfa67c', canela: '#c98d65', morena: '#8c5a3e', oscura: '#5e3a28' };
+  const PELO = { negro: '#2b2440', chocolate: '#4a2d22', castaño: '#7a4a35', cobrizo: '#b8562e', rojo: '#c22f3f', rubio: '#f2cd7a', plata: '#cfd3e2', rosa: '#ff9ccb', lila: '#b79cf5', azul: '#6fb6f0' };
   const cuerpo = sim([188, 156], [[188, 186], [180, 200, 152, 198, 142, 210], [140, 226, 150, 246, 152, 262], [154, 300, 166, 322, 166, 350], [166, 376, 148, 396, 146, 432], [144, 482, 154, 560, 159, 620], [160, 690, 170, 742, 173, 800], [172, 818, 162, 826, 163, 836], [191, 836], [194, 822, 192, 812, 192, 800], [194, 740, 197, 680, 197, 620], [199, 560, 200, 500, 200, 456]]);
   const brazo = 'M147 206C128 210 127 240 123 270L113 340C109 370 105 394 101 418C95 434 97 452 105 454C113 453 115 440 116 424C121 395 129 366 133 342L147 270Z';
   const pelo = {

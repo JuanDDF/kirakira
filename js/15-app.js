@@ -20,13 +20,16 @@
   // Si algo cambia en la memoria se repinta, salvo que estés escribiendo o en un diálogo
   let pend = false; const escribiendo = () => /TEXTAREA|INPUT/.test(document.activeElement?.tagName || '') && !/checkbox|radio|color|range/.test(document.activeElement.type) && KK.$('#app').contains(document.activeElement);
   let abajo = false; addEventListener('pointerdown', () => { abajo = true; }, true); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => setTimeout(() => { abajo = false; }, 30), true);
+  // Safari a veces no avisa que soltaste (al abrir un menú del sistema): sin esto la pantalla dejaba de actualizarse
+  for (const n of ['click', 'change', 'keydown', 'blur', 'contextmenu']) addEventListener(n, () => setTimeout(() => { abajo = false; }, 30), true);
   // Campo con texto aún sin confirmar: mientras exista no se repinta, para no borrar lo que escribes
   let sucio = null; addEventListener('input', (e) => { sucio = e.target; }, true); addEventListener('change', () => { sucio = null; }, true);
   const aMedias = () => sucio?.isConnected && document.activeElement === sucio && $('#app').contains(sucio);
   // Nunca se repinta con el dedo o el mouse presionado: se perdería el toque
-  const programar = () => { if (pend) return; pend = true; const intento = () => { if (abajo || aMedias()) return setTimeout(intento, 60); pend = false; KK.repintar(); }; requestAnimationFrame(intento); };
+  // Lo que llega de otro dispositivo espera además a que cierres la ventana abierta
+  let ajeno = false; const programar = (remoto) => { if (pend) { if (!remoto) ajeno = false; return; } pend = true; ajeno = remoto === true; const intento = () => { if (abajo || aMedias() || (ajeno && (escribiendo() || $('dialog[open],.menu-lista')))) return setTimeout(intento, 60); pend = false; KK.repintar(); }; setTimeout(intento, 0); };
   KK.oir('datos', (c) => { if (c === 'ajustes') KK.aplicarTema(); programar(); });
-  KK.oir('datos-remotos', (c) => { if (c === 'ajustes') KK.aplicarTema(); if (!escribiendo() && !$('dialog[open]')) programar(); });
+  KK.oir('datos-remotos', (c) => { if (c === 'ajustes') KK.aplicarTema(); programar(true); });
 
   const reloj = () => { const e = $('#reloj'); if (e) e.textContent = new Date().toLocaleTimeString('es', { hour: 'numeric', minute: '2-digit' }); };
 

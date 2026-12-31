@@ -21,7 +21,22 @@
         const c = lienzo(i.naturalWidth * k, i.naturalHeight * k); pincel(c).drawImage(i, 0, 0, c.width, c.height); return c;
       } finally { URL.revokeObjectURL(u); }
     },
-    aBlob: (c, tipo = 'image/webp', q = .88) => new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error('No se pudo procesar la imagen.'))), tipo, q)),
+    // Safari no sabe crear WebP y entrega un PNG enorme: si la foto no tiene transparencia se usa JPEG
+    async aBlob(c, tipo = 'image/webp', q = .88) {
+      const hacer = (t) => new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error('No se pudo procesar la imagen.'))), t, q));
+      const b = await hacer(tipo); return tipo === 'image/webp' && b.type !== tipo && !this.conHuecos(c) ? hacer('image/jpeg') : b;
+    },
+    conHuecos(c) { const d = pincel(c).getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 4) if (d[i] < 250) return true; return false; },
+    // La nube acepta JPG, PNG y WebP de hasta 5 MB: lo que no cumpla se convierte y se achica
+    async paraNube(b, tope = 4.5e6) {
+      if (b.size <= tope && /^image\/(jpeg|png|webp)$/.test(b.type)) return b;
+      const u = URL.createObjectURL(b);
+      try {
+        const i = await this.cargar(u);
+        for (let k = Math.min(1, 1800 / Math.max(i.naturalWidth, i.naturalHeight)); k > .1; k *= .75) { const c = lienzo(i.naturalWidth * k, i.naturalHeight * k); pincel(c).drawImage(i, 0, 0, c.width, c.height); const s = await this.aBlob(c); if (s.size <= tope) return s; }
+      } finally { URL.revokeObjectURL(u); }
+      throw new Error('Foto demasiado pesada.');
+    },
     aDataURL: (b) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(r.error); r.readAsDataURL(b); }),
     deDataURL(d) { const [cab, cuerpo] = d.split(','); const s = atob(cuerpo); const a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return new Blob([a], { type: cab.match(/:(.*?);/)?.[1] || 'image/png' }); },
 
@@ -30,7 +45,7 @@
 
     /* Quitar fondo: parte de los bordes y avanza mientras el color se parezca
        al del fondo. Funciona muy bien con fondos lisos y luz pareja. */
-    quitarFondo(orig, tol = 32) {
+    quitarFondo(orig, tol = 32, liso = false) {
       const w = orig.width, h = orig.height, img = pincel(orig).getImageData(0, 0, w, h), d = img.data;
       const bordes = []; const paso = Math.max(1, Math.floor((w + h) / 300));
       for (let x = 0; x < w; x += paso) bordes.push(x, x + (h - 1) * w);
@@ -55,10 +70,33 @@
         while (a < b) { const p = cola[a++], x = p % w; area++; for (const v of [x > 0 ? p - 1 : -1, x < w - 1 ? p + 1 : -1, p - w, p + w]) if (v >= 0 && v < w * h && !visto[v] && !grupo[v]) { grupo[v] = n; cola[b++] = v; } }
         areas.push(area);
       }
+      // Con fondo liso conocido (fotos simuladas) también se vacían los huecos cerrados: el asa de un bolso, entre las piernas…
+      if (liso) {
+        const vacio = new Uint8Array(w * h);
+        for (let q = 0; q < w * h; q++) {
+          if (visto[q] || vacio[q] || dist(q * 4) > tol * .6) continue; const zona = [q]; vacio[q] = 1;
+          for (let n = 0; n < zona.length; n++) { const p = zona[n], x = p % w; for (const v of [x > 0 ? p - 1 : -1, x < w - 1 ? p + 1 : -1, p - w, p + w]) if (v >= 0 && v < w * h && !visto[v] && !vacio[v] && dist(v * 4) <= tol * .8) { vacio[v] = 1; zona.push(v); } }
+          if (zona.length > w * h * .0012) for (const p of zona) visto[p] = 1;
+        }
+      }
       const minimo = areas.reduce((m, v) => Math.max(m, v), 0) * .03;
       for (let p = 0; p < w * h; p++) if (!visto[p] && areas[grupo[p]] < minimo) visto[p] = 1;
       for (let p = 0; p < w * h; p++) if (visto[p]) d[p * 4 + 3] = 0;
       for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const p = y * w + x; if (visto[p]) continue; const v = visto[p - 1] + visto[p + 1] + visto[p - w] + visto[p + w]; if (v) d[p * 4 + 3] = v > 2 ? 0 : v === 2 ? 110 : 170; } // borde suave
+      const c = lienzo(w, h); pincel(c).putImageData(img, 0, 0); return c;
+    },
+
+    /* Deja el fondo de una simulación en un solo color. Conserva la sombra suave
+       bajo los pies. Si no reconoce bien a la persona, devuelve la foto intacta. */
+    fondoParejo(orig, hex) {
+      const w = orig.width, h = orig.height, m = pincel(this.quitarFondo(orig, 20)).getImageData(0, 0, w, h).data; let n = 0, centro = 0, total = 0;
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = m[(y * w + x) * 4 + 3] === 0; if (v) n++; if (x > w * .46 && x < w * .54 && y > h * .2 && y < h * .8) { total++; if (!v) centro++; } }
+      if (n < w * h * .25 || n > w * h * .92 || centro < total * .5) return orig;
+      const img = pincel(orig).getImageData(0, 0, w, h), d = img.data, meta = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)); const luz = (i) => d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11;
+      const filas = Array.from({ length: h }, (_, y) => { let s = 0, k = 0; for (let x = 0; x < w * .05; x++) for (const p of [y * w + x, y * w + w - 1 - x]) if (m[p * 4 + 3] === 0) { s += luz(p * 4); k++; } return k ? s / k : 0; });
+      const mezcla = new Float32Array(w * h), sombra = new Float32Array(w * h).fill(1);
+      for (let p = 0; p < w * h; p++) { const a = m[p * 4 + 3]; if (a === 255) continue; mezcla[p] = 1 - a / 255; const f = filas[Math.floor(p / w)]; if (f && p > w * h * .8) { const q = luz(p * 4) / f; sombra[p] = q > .95 ? 1 : Math.max(.55, q + .05); } }
+      for (let p = 0; p < w * h; p++) { const a = mezcla[p]; if (a) for (let i = 0; i < 3; i++) d[p * 4 + i] = d[p * 4 + i] * (1 - a) + meta[i] * sombra[p] * a; }
       const c = lienzo(w, h); pincel(c).putImageData(img, 0, 0); return c;
     },
 
