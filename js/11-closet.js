@@ -102,7 +102,7 @@
     $('[data-guardar]', d).onclick = async () => { try { leer(); if (r.enlace && !KK.urlSegura(r.enlace)) throw new Error('El enlace debe empezar por https://'); await KK.guardarPrenda(r); d.close(); ini.alGuardar?.(r); KK.aviso('Prenda guardada'); } catch (x) { KK.reportar(x); } };
     pintar();
   };
-  KK.promptPrenda = (r) => `Crea una sola imagen con fondo blanco puro, sin sombras ni texto, con ${KK.CATEGORIAS[r.categoria].uno.toLowerCase()} de mi foto en estilo de catálogo de tienda virtual, solo vista de frente. Prenda extendida, sin persona, sin maniquí ni gancho, planchada y simétrica. Conserva exactamente el color, estampado, costuras, botones y proporciones de mi foto.`;
+  KK.promptPrenda = (r) => `Crea una sola imagen con fondo blanco puro, sin sombras ni texto, con ${KK.CATEGORIAS[r.categoria].uno.toLowerCase()} de mi foto en estilo de catálogo de tienda virtual, solo vista de frente. ${['zapatos', 'bolsos', 'accesorios'].includes(r.categoria) ? 'Solo el objeto, limpio y conservando su forma real, sin persona ni maniquí.' : 'Prenda extendida, sin persona, sin maniquí ni gancho, planchada y simétrica.'} Conserva exactamente el color, estampado, costuras, botones y proporciones de mi foto.`;
 
   /* ---------- Encerrar una prenda dentro de una foto ---------- */
   KK.marcarZona = (orig) => new Promise((ok) => {

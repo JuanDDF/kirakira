@@ -247,3 +247,4 @@ input[type=range]::-moz-range-thumb{width:20px;height:28px;border:0;border-radiu
 @media(max-width:640px){#tocadiscos{right:12px;width:min(300px,calc(100vw - 24px));bottom:calc(76px + env(safe-area-inset-bottom))}body:has(.principales) #tocadiscos{bottom:calc(150px + env(safe-area-inset-bottom))}}
 .antes-despues{display:grid;grid-template-columns:1fr 1fr;gap:12px}.antes-despues>div{display:grid;gap:4px}.antes-despues .toma-foto{height:min(300px,38dvh)}.antes-despues .cargando{width:80%}
 .franja{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--suave);border:2px solid var(--sombra);font-size:14px;font-weight:800}.franja span{flex:1}.franja.mal{background:#ffe9a8;border-color:var(--tinta);color:#1a1550}
+.toma-foto.transparente{background:repeating-conic-gradient(#d5d8e8 0 25%,#fff 0 50%) 0 0/22px 22px}
