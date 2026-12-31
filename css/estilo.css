@@ -171,7 +171,8 @@ input[type=range]::-moz-range-thumb{width:20px;height:28px;border:0;border-radiu
 .ajustes{columns:2 420px;column-gap:20px}.ajustes>.ventana{break-inside:avoid;margin-bottom:20px}
 .temas{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.temas button{border:0;padding:8px;background:var(--papel);box-shadow:var(--sale),0 0 0 1px var(--sombra);text-align:left;display:grid;gap:2px;align-content:start}.temas i{height:52px;border:2px solid var(--tinta)}.temas span{font-size:14px;line-height:1.25}.temas [aria-pressed=true]{box-shadow:0 0 0 3px var(--acento)}
 .muestrario{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;font-size:15px}.muestrario label{display:flex;align-items:center;gap:8px;line-height:1.15}
-.modela{display:grid;grid-template-columns:160px 1fr;gap:16px}.modela>.escenario{align-self:start}.modela>div:last-child{display:grid;gap:8px;align-content:center;font-weight:800}.modela label{display:grid}
+.modela{display:grid;grid-template-columns:132px 1fr;gap:16px;align-items:start}.modela>div:last-child{display:grid;gap:8px;align-content:start;font-weight:800}.modela .figura{width:100px}
+.cortes{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;margin:8px 0}.cortes .boton{min-height:40px;padding:4px 6px}.boton.ancho{display:flex;width:100%}
 .alinear{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}.alinear>div:last-child{display:grid;gap:8px;align-content:start}.guia{opacity:.38;pointer-events:none}.guia.sola{opacity:1}
 .tirados li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:2px dotted var(--sombra)}
 .version{text-align:center;font:400 15px Pixel,monospace;padding:8px;color:var(--tinta)}
@@ -198,7 +199,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:28px;border:0;border-radiu
   .tomas{grid-template-columns:minmax(0,1fr)}.toma{grid-template-columns:112px 1fr;column-gap:12px}.toma-foto{grid-row:span 3;height:112px}.toma .boton{justify-self:start}
   .calendario{gap:3px}.calendario button{height:78px}.calendario .figura{width:26px;margin-top:12px}.calendario b{font-size:14px}.calendario i{font-size:14px}
   .semana{grid-template-columns:repeat(7,minmax(0,1fr))}.semana button{padding:4px 0;gap:2px}.semana b{font-size:13px;text-align:center}
-  .modela{grid-template-columns:110px 1fr}.pie .boton{flex:1 1 auto}.alinear .escenario .figura{width:150px}
+  .modela{grid-template-columns:96px 1fr;gap:12px}.modela .figura{width:76px}.cortes{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.pie .boton{flex:1 1 auto}.alinear .escenario .figura{width:150px}
   #barra{padding-inline:4px;gap:2px}#barra button{flex:1;flex-direction:column;gap:2px;padding:5px 0;font-size:12px;justify-content:center;min-height:56px}#barra .ico{width:28px;height:28px}#reloj{display:none}body{padding-bottom:96px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -241,7 +242,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:28px;border:0;border-radiu
 
 /* v1.9 · avatar, filtros de outfits y tocadiscos */
 .tonos{display:flex;flex-wrap:wrap;gap:8px}.tonos button{width:40px;height:40px;border:2px solid var(--tinta);padding:0}.tonos button[aria-pressed=true]{box-shadow:0 0 0 2px var(--papel),0 0 0 5px var(--acento)}
-.modela .acciones{gap:6px}.modela .boton{min-height:40px;padding:4px 10px}
+.modela .tonos{gap:10px}
 .filtros-fav{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
 #tocadiscos{position:fixed;z-index:85;right:16px;bottom:84px;width:min(364px,calc(100vw - 24px))}#tocadiscos .titulo{cursor:move;touch-action:none}#tocadiscos iframe{display:block;width:100%;height:204px;border:0;background:#000}#tocadiscos.moviendo iframe{pointer-events:none}#tocadiscos>a{padding:6px 8px;font-size:14px}#tocadiscos .mini{width:32px;height:28px;font-size:20px}
 @media(max-width:640px){#tocadiscos{right:12px;width:min(300px,calc(100vw - 24px));bottom:calc(76px + env(safe-area-inset-bottom))}body:has(.principales) #tocadiscos{bottom:calc(150px + env(safe-area-inset-bottom))}}
