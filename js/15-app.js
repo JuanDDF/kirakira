@@ -37,7 +37,7 @@
     $('#barra').innerHTML = MENU.map(([k, n]) => `<button type="button" data-accion="ir" data-v="${k}">${KK.icono(k, 32)}<span>${n}</span></button>`).join('') + '<time id="reloj"></time>';
     reloj(); setInterval(reloj, 15000);
     try { await KK.almacen.iniciar(); } catch (e) { console.error(e); $('#app').innerHTML = KK.ventana({ titulo: 'No pude abrir la memoria', icono: 'papelera', cuerpo: `<p>${KK.esc(e.message || '')}</p><p>Si estás en modo incógnito, abre la app en una ventana normal. Si no, cierra otras pestañas de la app y recarga.</p>` }); return; }
-    KK.aplicarTema(); KK.ir(location.hash.slice(1) || 'inicio'); document.documentElement.classList.add('lista');
+    KK.migrarCupo?.(); KK.aplicarTema(); KK.ir(location.hash.slice(1) || 'inicio'); document.documentElement.classList.add('lista');
     if (KK.modoTemporal) KK.aviso('No pude conectar con tu espacio de Claude. Lo que hagas ahora quedará solo en este navegador. Recarga para reintentar.', 'error');
     if (!KK.EN_CLAUDE && location.protocol === 'https:' && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch((e) => console.warn('Sin modo sin conexión:', e));
   })();

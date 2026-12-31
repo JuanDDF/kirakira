@@ -24,9 +24,21 @@
   const CUPO = 10000, TARIFA = { rapida: [104.2, 21.48], detallada: [1363.64, 181.82] };
   const costo = (cal, mp = .8) => TARIFA[cal][0] + TARIFA[cal][1] * mp; // un look típico envía unos 0,8 megapíxeles
   const megas = (l) => l.reduce((s, c) => s + c.width * c.height, 0) / 1048576;
-  const gastado = () => { const c = KK.local.leer('cupo', null); return c && c.dia === new Date().toISOString().slice(0, 10) ? c.n : 0; };
-  const gastar = (n) => KK.local.poner('cupo', { dia: new Date().toISOString().slice(0, 10), n: KK.limitar(gastado() + n, 0, CUPO) });
-  KK.medidorCupo = () => { const q = CUPO - gastado(); return `<div class="cupo"><span>Cupo de hoy: ${Math.round(q / CUPO * 100)} % libre (${Math.round(gastado()).toLocaleString('es')} de 10.000 neuronas)</span><meter min="0" max="${CUPO}" value="${q}"></meter><small>Te alcanza para unas ${Math.floor(q / costo('rapida'))} rápidas o ${Math.floor(q / costo('detallada'))} detalladas. Cuenta lo generado en este dispositivo. Se renueva a las 7 p. m.</small></div>`; };
+  /* Cada dispositivo anota SOLO su gasto en un registro propio que viaja con tu cuenta, y el total es la suma:
+     así dos equipos nunca se pisan el número. El día es el de Cloudflare (UTC). */
+  const hoy = () => new Date().toISOString().slice(0, 10);
+  const esteEquipo = () => { let id = KK.local.leer('equipo', null); if (!id) { id = KK.id('cupo'); KK.local.poner('equipo', id); } return id; };
+  const anotados = () => A.todos('ajustes').filter((r) => r.id.startsWith('cupo_') && r.dia === hoy());
+  const gastado = () => KK.limitar(anotados().reduce((s, r) => s + (r.n || 0), 0), 0, CUPO);
+  const anotar = (n) => A.guardar('ajustes', { id: esteEquipo(), dia: hoy(), n }).catch((e) => console.warn('No se anotó el cupo', e)); // nunca debe tumbar una simulación
+  const mio = () => anotados().find((r) => r.id === esteEquipo())?.n || 0;
+  const gastar = (n) => anotar(mio() + n);
+  const fijarTotal = (n) => anotar(mio() + n - gastado());
+  // Lo que se había contado antes de sincronizar el cupo
+  KK.migrarCupo = () => { const c = KK.local.leer('cupo', null); if (!c) return; KK.local.poner('cupo', null); if (c.dia === hoy() && c.n > 0) gastar(c.n); };
+  const refrescarCupo = () => $$('.cupo').forEach((e) => { e.outerHTML = KK.medidorCupo(); });
+  KK.oir('datos-remotos', refrescarCupo);
+  KK.medidorCupo = () => { const q = CUPO - gastado(); return `<div class="cupo"><span>Cupo de hoy: ${Math.round(q / CUPO * 100)} % libre (${Math.round(gastado()).toLocaleString('es')} de 10.000 neuronas)</span><meter min="0" max="${CUPO}" value="${q}"></meter><small>Te alcanza para unas ${Math.floor(q / costo('rapida'))} rápidas o ${Math.floor(q / costo('detallada'))} detalladas. ${KK.hayCuenta?.() ? 'Suma lo de todos tus dispositivos con esta cuenta.' : 'Cuenta solo este dispositivo: inicia sesión para sumarlos todos.'} Se renueva a las 7 p. m.</small></div>`; };
 
   /* ---------- Huella y memoria ---------- */
   const resumen = (s) => { let a = 0xdeadbeef, b = 0x41c6ce57; for (const c of s) { const n = c.codePointAt(0); a = Math.imul(a ^ n, 2654435761); b = Math.imul(b ^ n, 1597334677); } a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909); return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36); };
@@ -139,6 +151,7 @@
       $('[data-mano]', d).onclick = () => { d.close(); KK.acciones.estudio(); };
       if (!KK.EN_CLAUDE) $('[data-con]', d).onclick = () => { d.close(); KK.ir('ajustes'); setTimeout(() => $('#sim-url')?.focus(), 80); }; return;
     }
+    KK.sincronizar?.(); // trae el gasto de tus otros dispositivos
     const real = !!KK.modeloActual();
     const d = KK.dialogo({ titulo: 'Simular este look', icono: 'camara', ancho: 480, cuerpo: `<div data-zona>${KK.fichas('cal', CALIDAD, [KK.local.leer('calidad', 'rapida')], true)}${KK.medidorCupo()}<p>${real ? 'Se envían tu foto y las prendas a tu servidor de Cloudflare.' : 'Vas a simular sobre la muñeca. Para verte tú, agrega tu foto en Ajustes y elígela en "Sobre".'}</p><p class="pista">Queda guardada: la próxima vez que armes este look aparece al instante y sin gastar cupo.</p></div>`, pie: '<button type="button" class="boton" data-subir>Subir mi foto</button><button type="button" class="boton" data-mano>Con Gemini o ChatGPT</button><button type="button" class="boton principal" data-ok>Simular</button>' });
     $('[data-subir]', d).onclick = () => { d.close(); KK.subirFotoLook(piezas, id); };
@@ -184,7 +197,7 @@
     'fondo-sim': (el) => KK.ajustar({ fondoSim: el.dataset.k }),
     'cupo-real': () => {
       const d = KK.dialogo({ titulo: 'Corregir el cupo', icono: 'lista', ancho: 460, cuerpo: `<ol class="pasos"><li>Entra a <a href="https://dash.cloudflare.com/?to=/:account/ai/workers-ai" target="_blank" rel="noopener noreferrer">Cloudflare, sección Workers AI</a>.</li><li>Busca las neuronas usadas hoy. El día empieza a las 7 p. m. de Colombia.</li><li>Escribe aquí ese número.</li></ol>${KK.campo('nr', 'Neuronas usadas hoy', Math.round(gastado()), 'type="number" min="0" inputmode="numeric"')}`, pie: '<button type="button" class="boton principal" data-ok>Guardar</button>' });
-      $('[data-ok]', d).onclick = () => { const n = parseFloat($('#nr', d).value); if (!(n >= 0)) return KK.aviso('Escribe un número', 'error'); gastar(n - gastado()); d.close(); KK.repintar(); KK.aviso('Cupo corregido'); };
+      $('[data-ok]', d).onclick = () => { const n = parseFloat($('#nr', d).value); if (!(n >= 0)) return KK.aviso('Escribe un número', 'error'); fijarTotal(n); d.close(); KK.repintar(); KK.aviso('Cupo corregido'); };
     },
     'foto-nueva': () => KK.subirFotoLook([]),
     'ver-sim': (el) => { $$('dialog[open]').forEach((x) => x.close()); KK.verSimulacion(el.dataset.id); },

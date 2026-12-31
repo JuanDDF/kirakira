@@ -1,6 +1,6 @@
 /* Modo sin conexión: guarda una copia de la app (no de tus datos).
    Cada vez que cambies un archivo, sube el número de VERSION. */
-const VERSION = 'kk-14';
+const VERSION = 'kk-15';
 const ARCHIVOS = ['./',
   'index.html',
   'manifest.webmanifest',
