@@ -16,11 +16,12 @@
     jeans: ['pair of jeans', 'laid perfectly flat, waistband straight at the top, both legs straight and slightly apart, full length visible down to the hems'],
     faldas: ['skirt or shorts', 'laid perfectly flat and symmetrical, waistband straight at the top, hem fully visible'],
     chaquetas: ['jacket', 'laid perfectly flat and symmetrical, sleeves straight and slightly away from the body, collar neat, hem fully visible'],
+    medias: ['pair of socks', 'both pieces side by side, laid flat and straight, cuffs at the top, toes pointing down, full length visible'],
     zapatos: ['pair of shoes', 'both shoes side by side, upright, seen from the front and slightly above, clean'],
     bolsos: ['bag', 'standing upright, front side facing the camera, handle or strap raised neatly above it and fully visible'],
     accesorios: ['accessory', 'arranged neatly, front side facing the camera, fully visible'],
   };
-  const TELA = { algodon: 'cotton', lino: 'linen', denim: 'denim', punto: 'knit', cuero: 'leather', seda: 'silk satin', sintetico: 'synthetic fabric' };
+  const TELA = { algodon: 'cotton', lino: 'linen', denim: 'denim', punto: 'knit', cuero: 'leather', seda: 'silk satin', nylon: 'nylon and elastane', sintetico: 'synthetic fabric' };
   const LARGO = { corto: 'short, above the knee', medio: 'midi, between knee and mid-calf', largo: 'full length, down to the ankles' };
   // El fondo se elige lo más distinto posible de los colores de la prenda: así el recorte sale limpio
   const FONDOS = [['pure white', '#ffffff'], ['flat medium gray', '#9a9da3'], ['flat sky blue', '#8fc4ee'], ['flat mint green', '#97d8b4']];
@@ -36,10 +37,13 @@
     panoleta: 'arranged neatly in its natural drape, the whole pattern visible', cinturon: 'fastened in a neat oval, buckle facing the camera',
     pulsera: 'standing so that its face and whole band are visible', anillo: 'standing upright, slightly angled so the front design and band are visible',
     guantes: 'the two gloves side by side, fingers pointing up',
+    ...Object.fromEntries(['veladas', 'pantalon'].map((k) => [k, 'one single piece laid flat, waistband at the top, both legs straight and slightly apart, toes pointing down, full length visible'])),
+    liguero: 'the garter belt at the top with its straps clipped to both stockings, laid flat and straight, toes pointing down, full length visible',
   };
   // Cómo debe quedar el material: solo la tela se plancha
   const acabado = (r) => {
     if (r.categoria === 'zapatos') return 'The shoes are clean and polished, keeping their real shape, material texture, stitching and laces.';
+    if (r.categoria === 'medias') return 'The item is clean and smooth, keeping its real knit, sheerness, lace, pattern and elastic bands.';
     if (r.categoria === 'bolsos') return 'The bag is clean and keeps its real structure, material texture and hardware.';
     if (r.categoria === 'accesorios') return 'The item is clean and keeps its real shape, material, shine and texture.';
     if (r.tela === 'cuero') return 'The item is clean and neat, keeping the natural grain and shine of the leather.';
@@ -49,9 +53,9 @@
 
   KK.promptPrendaIA = (r, fondo = FONDOS[0], detalles = '') => {
     const [base, general] = POSE[r.categoria], uno = KK.tipoDe(r)?.[1] || base, que = /s$/.test(uno) && !/(dress|^pair of .*)$/.test(uno) && !uno.startsWith('pair of') ? 'pair of ' + uno : uno; const nombre = (r.nombre || '').trim();
-    const pose = (r.categoria === 'accesorios' && POSE_TIPO[r.tipo]) || general;
+    const pose = (['accesorios', 'medias'].includes(r.categoria) && POSE_TIPO[r.tipo]) || general;
     const vista = r.categoria === 'zapatos' ? 'Camera slightly above, facing the front of the shoes' : 'Front view, straight-on camera';
-    const rasgos = [r.tela && `made of ${TELA[r.tela]}`, r.largo && KK.CON_LARGO.includes(r.categoria) && LARGO[r.largo], r.fotos.frente && r.colores?.length && `in ${r.colores.slice(0, 3).join(', ')}`].filter(Boolean).join(', ');
+    const rasgos = [r.disenos?.length && r.disenos.map((x) => KK.DISENOS[x]?.[1]).filter(Boolean).join(', '), r.tela && `made of ${TELA[r.tela]}`, r.largo && KK.CON_LARGO.includes(r.categoria) && LARGO[r.largo], r.fotos.frente && r.colores?.length && `in ${r.colores.slice(0, 3).join(', ')}`].filter(Boolean).join(', ');
     return `Online store catalog photo of a single ${que}${nombre ? ` ("${nombre}")` : ''}${rasgos ? `, ${rasgos}` : ''}, ${pose}. It is exactly the same item shown in image 1: keep its color, print, logos, seams, buttons, trims, proportions, length and cut. Image 2 is a close-up of the same item, only for material and detail.${detalles ? ` Important details: ${detalles}.` : ''} ${acabado(r)} Only the item itself appears, alone, on its own, centered and complete inside the frame with an even margin on all sides. ${vista}, even shadowless studio light. The entire background is one solid ${fondo[0]} color ${fondo[1]}, perfectly uniform from edge to edge.`;
   };
 

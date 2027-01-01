@@ -29,11 +29,12 @@
       // Un salto de claridad entre arriba y abajo parecido al de tu cara
       const L = (r) => { const p = ps.find((q) => KK.CATEGORIAS[q.categoria].ranura === r && q.colores?.[0]); return p && KK.colorimetria.labHex(p.colores[0])[0]; }, x = L('top'), y = L('bajo'); if (x !== undefined && y !== undefined) t += .8 * (1 - Math.min(1, Math.abs(Math.abs(x - y) / 60 - f.paleta.contraste))); }
     const telas = (l) => ps.filter((p) => l.includes(p.tela)).length;
-    if (f.humedo || f.clima === 'calido') { t += .6 * telas(['algodon', 'lino']) - .9 * telas(['cuero', 'punto', 'sintetico']); if (f.humedo && telas(['algodon', 'lino'])) razones.unshift('telas frescas para la humedad'); }
+    if (f.humedo || f.clima === 'calido') { t += .6 * telas(['algodon', 'lino']) - .9 * telas(['cuero', 'punto', 'sintetico', 'nylon']); if (f.humedo && telas(['algodon', 'lino'])) razones.unshift('telas frescas para la humedad'); }
     if (f.clima === 'frio') t += .6 * telas(['punto', 'cuero']) - .7 * ps.filter((p) => p.largo === 'corto' && KK.CON_LARGO.includes(p.categoria)).length;
     if (f.clima === 'lluvia') t -= .8 * telas(['seda', 'lino']) + .4 * ps.filter((p) => p.largo === 'largo' && KK.CON_LARGO.includes(p.categoria)).length;
     t += .5 * ps.filter((p) => p.favorito).length;
     ps.forEach((p) => { const u = usos.ultimo[p.id]; if (u) { const d = (dia - KK.desdeFecha(u)) / 864e5; if (d < 4) t -= 1.2; } });
+    if (f.clima === 'frio' && ps.some((p) => p.categoria === 'medias' && !KK.mediasCortas(p))) { t += 1; razones.unshift('medias que abrigan las piernas'); }
     const olvidada = ps.find((p) => !usos.n[p.id] && !p.muestra); if (olvidada) { t += .4; razones.push('estrenas ' + olvidada.nombre); }
     return [t, razones];
   };
@@ -42,7 +43,7 @@
     ocasion = [ocasion].flat().filter(Boolean); estilo = [estilo].flat().filter(Boolean);
     const R = KK.azar(semilla + ocasion + clima), dia = new Date(), usos = KK.usos();
     const hay = KK.prendas({ estado: 'closet' }); const por = (r) => hay.filter((p) => KK.CATEGORIAS[p.categoria].ranura === r);
-    const G = { top: por('top'), bajo: por('bajo'), vestido: por('vestido'), abrigo: por('abrigo'), zapatos: por('zapatos'), bolso: por('bolso'), acc: por('acc') };
+    const G = { top: por('top'), bajo: por('bajo'), vestido: por('vestido'), abrigo: por('abrigo'), zapatos: por('zapatos'), medias: por('medias'), bolso: por('bolso'), acc: por('acc') };
     const una = (l) => l[Math.floor(R() * l.length)]; const intentos = [];
     if (!(G.top.length && G.bajo.length) && !G.vestido.length) return [];
     for (let i = 0; i < 260; i++) {
@@ -53,6 +54,10 @@
       const probAbrigo = { frio: .95, lluvia: .9, templado: .4, calido: 0 }[clima] ?? .3; if (G.abrigo.length && R() < probAbrigo) ps.push(una(G.abrigo));
       if (G.bolso.length && R() < .6) ps.push(una(G.bolso)); if (G.acc.length && R() < .6) ps.push(una(G.acc));
       if (fija) { const p = KK.prenda(fija); let x = []; ps.forEach((q) => { x = KK.ponerPieza(x, q); }); x = KK.ponerPieza(x, p); ps = x.map((q) => KK.prenda(q.prenda)); if (!['top', 'bajo'].every((r) => ps.some((q) => KK.CATEGORIAS[q.categoria].ranura === r)) && !ps.some((q) => q.categoria === 'vestidos')) continue; }
+      // Medias: largas solo si se ven las piernas; con pantalón o falda larga, de las cortas. Nunca con sandalias
+      const calza = ps.find((p) => p.categoria === 'zapatos'), piernas = ps.some((p) => ['vestidos', 'faldas'].includes(p.categoria) && p.largo !== 'largo'), descalza = ['sandalias', 'chanclas'].includes(calza?.tipo) || (ocasion.length && ocasion.every((o) => o === 'playa'));
+      const puesta = ps.find((p) => p.categoria === 'medias'); if (puesta && !piernas && !KK.mediasCortas(puesta)) continue;
+      if (!puesta && !descalza) { const sirven = G.medias.filter((p) => KK.mediasCortas(p) || piernas && clima !== 'calido'), prob = piernas ? { frio: .9, lluvia: .6, templado: .5, calido: .2 }[clima] ?? .4 : .35; if (sirven.length && R() < prob) ps.push(una(sirven)); }
       const [t, razones] = puntuar(ps, { ocasion, clima, estilo, color, humedo, paleta: KK.perfilColor() }, usos, dia); intentos.push({ t: t + R() * .9, ps, razones });
     }
     intentos.sort((a, b) => b.t - a.t); const salen = [];

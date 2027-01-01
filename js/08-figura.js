@@ -47,7 +47,7 @@
     const ref = m.fotos[cara] || m.fotos.frente, j = m.ajuste?.[m.fotos[cara] ? cara : 'frente'] || { x: 0, y: 0, k: 1 };
     return `<img class="base foto" alt="" data-ref="${esc(ref)}" style="transform:translate(${j.x / 4}%,${j.y / 9}%) scale(${j.k})">`;
   };
-  KK.estiloPieza = (x) => `left:${x.x / 4}%;top:${x.y / 9}%;width:${x.w / 4}%;z-index:${x.z};transform:rotate(${x.giro || 0}deg)${x.espejo ? ' scaleX(-1)' : ''}`;
+  KK.estiloPieza = (x) => `left:${x.x / 4}%;top:${x.y / 9}%;width:${x.w / 4}%;z-index:${x.z};transform:rotate(${x.giro || 0}deg)${x.espejo ? ' scaleX(-1)' : ''};opacity:${KK.transparencia(KK.prenda(x.prenda))}`;
   // Por detrás todo se refleja: lo que está a tu derecha pasa a la izquierda
   KK.reverso = (x) => ({ ...x, x: 400 - x.x - x.w, giro: -(x.giro || 0) });
 
@@ -73,7 +73,7 @@
       const p = KK.prenda(x0.prenda); if (!p) continue; const tras = cara === 'espalda'; if (tras && !p.fotos.espalda) continue;
       const x = tras ? KK.reverso(x0) : x0; const i = await KK.imagen.cargar(await KK.almacen.url(tras ? p.fotos.espalda : p.fotos.frente));
       const w = x.w * k, h = w * i.naturalHeight / i.naturalWidth;
-      g.save(); g.translate(x.x * k + w / 2, x.y * k + h / 2); g.rotate((x.giro || 0) * Math.PI / 180); if (x.espejo) g.scale(-1, 1); g.drawImage(i, -w / 2, -h / 2, w, h); g.restore();
+      g.save(); g.globalAlpha = KK.transparencia(p); g.translate(x.x * k + w / 2, x.y * k + h / 2); g.rotate((x.giro || 0) * Math.PI / 180); if (x.espejo) g.scale(-1, 1); g.drawImage(i, -w / 2, -h / 2, w, h); g.restore();
     }
     return c;
   };

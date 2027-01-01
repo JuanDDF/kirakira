@@ -14,6 +14,7 @@
     jeans: { n: 'Jeans', uno: 'Jean', ranura: 'bajo', z: 20, caja: [118, 340, 164] },
     faldas: { n: 'Faldas y shorts', uno: 'Falda o short', ranura: 'bajo', z: 21, caja: [118, 338, 164] },
     chaquetas: { n: 'Chaquetas', uno: 'Chaqueta', ranura: 'abrigo', z: 40, caja: [86, 182, 228] },
+    medias: { n: 'Medias', uno: 'Medias', ranura: 'medias', z: 12, caja: [145, 630, 110] },
     zapatos: { n: 'Zapatos', uno: 'Zapatos', ranura: 'zapatos', z: 15, caja: [144, 780, 112] },
     bolsos: { n: 'Bolsos', uno: 'Bolso', ranura: 'bolso', z: 50, caja: [232, 300, 96] },
     accesorios: { n: 'Accesorios', uno: 'Accesorio', ranura: 'acc', z: 60, caja: [165, 180, 70] },
@@ -38,15 +39,23 @@
     jeans: { skinny: ['Skinny', 'skinny jeans'], recto: ['Recto', 'straight jeans'], mom: ['Mom', 'mom jeans'], ancho: ['Ancho o baggy', 'baggy jeans'], acampanado: ['Acampanado', 'flared jeans'], tirobajo: ['Tiro bajo', 'low-rise jeans'], roto: ['Rasgado', 'ripped jeans'], overol: ['Overol', 'denim overalls'] },
     faldas: { mini: ['Minifalda', 'mini skirt'], tableada: ['Tableada', 'pleated skirt'], lapiz: ['Lápiz', 'pencil skirt'], vuelo: ['De vuelo', 'flowy skirt'], falshort: ['Falda short', 'skort'], short: ['Short', 'shorts'], bermuda: ['Bermuda', 'bermuda shorts'], pareo: ['Pareo', 'beach sarong'], bikini: ['Panty de bikini', 'bikini bottom'] },
     chaquetas: { cuero: ['De cuero o biker', 'leather biker jacket'], denim: ['Denim', 'denim jacket'], blazer: ['Blazer', 'blazer'], bomber: ['Bomber', 'bomber jacket'], cardigan: ['Cárdigan', 'cardigan'], hoodie: ['Hoodie con cierre', 'zip-up hoodie'], deportiva: ['Deportiva', 'track jacket'], rompevientos: ['Rompevientos', 'windbreaker'], puffer: ['Acolchada', 'puffer jacket'], gabardina: ['Gabardina', 'trench coat'], abrigo: ['Abrigo', 'coat'], chaleco: ['Chaleco', 'vest'], kimono: ['Kimono o camisa abierta', 'open kimono'] },
+    medias: { invisibles: ['Invisibles', 'no-show socks'], tobilleras: ['Tobilleras', 'ankle socks'], cana: ['Media caña', 'crew socks'], rodilla: ['A la rodilla', 'knee-high socks'], muslo: ['Al muslo', 'over-the-knee thigh-high socks'], stockings: ['Stockings', 'thigh-high stockings with stay-up bands'], liguero: ['Con liguero', 'thigh-high stockings with a garter belt'], veladas: ['Veladas', 'pair of sheer pantyhose'], pantalon: ['Media pantalón', 'pair of opaque tights'], calentadores: ['Calentadores', 'leg warmers'] },
     zapatos: { tenis: ['Tenis', 'sneakers'], botas: ['Botas', 'boots'], botines: ['Botines', 'ankle boots'], tacones: ['Tacones', 'high heels'], sandalias: ['Sandalias', 'sandals'], chanclas: ['Chanclas', 'flip-flops'], baletas: ['Baletas', 'ballet flats'], mocasines: ['Mocasines', 'loafers'], plataforma: ['Plataforma', 'platform shoes'] },
     bolsos: { hombro: ['De hombro', 'shoulder bag'], cruzado: ['Cruzado', 'crossbody bag'], mano: ['De mano', 'handbag'], tote: ['Tote', 'tote bag'], mochila: ['Mochila', 'backpack'], clutch: ['Clutch', 'clutch'], playero: ['De playa', 'straw beach bag'], rinonera: ['Riñonera', 'belt bag'] },
     accesorios: { sombrero: ['Sombrero', 'hat'], gorra: ['Gorra', 'cap'], pelo: ['Para el pelo', 'hair accessory'], gafas: ['Gafas', 'glasses'], aretes: ['Aretes', 'earrings'], collar: ['Collar', 'necklace'], panoleta: ['Pañoleta o bufanda', 'scarf'], cinturon: ['Cinturón', 'belt'], pulsera: ['Pulsera o reloj', 'bracelet'], anillo: ['Anillo', 'ring'], guantes: ['Guantes', 'gloves'] },
   };
+  /* Medias: el tipo dice hasta dónde suben (altura en la silueta) y el diseño es una etiqueta aparte */
+  KK.DISENOS = { lisas: ['Lisas', 'plain'], opacas: ['Opacas', 'opaque'], encaje: ['Con encaje', 'lace'], malla: ['De malla', 'fishnet'], canaladas: ['Canaladas', 'ribbed'], tejidas: ['Tejidas gruesas', 'chunky knit'], rayas: ['De rayas', 'striped'], puntos: ['De puntos', 'polka dot'], estampadas: ['Estampadas', 'printed'], lazos: ['Con lazos', 'with ribbon bows'], brillo: ['Con brillo', 'glossy'], deportivas: ['Deportivas', 'athletic'] };
+  const SUBE = { invisibles: 800, tobilleras: 770, cana: 715, rodilla: 630, muslo: 530, stockings: 530, liguero: 345, veladas: 345, pantalon: 345, calentadores: 640 };
+  KK.mediasCortas = (p) => (SUBE[p.tipo] || 630) >= 700;
+  KK.TELAS_MEDIAS = ['algodon', 'nylon', 'punto', 'seda', 'sintetico'];
+  // Las veladas y las de malla dejan ver la piel
+  KK.transparencia = (p) => (p?.categoria === 'medias' && (p.tipo === 'veladas' || p.disenos?.includes('malla')) ? .62 : 1);
   KK.tipoDe = (p) => KK.TIPOS[p?.categoria]?.[p?.tipo] || null;
   // Un outfit puede servir para varias ocasiones, climas y estilos. Los guardados antes traían uno solo
   KK.varios = (o, lista, uno) => (Array.isArray(o?.[lista]) ? o[lista] : [o?.[uno]].filter(Boolean));
   KK.nombres = (mapa, claves) => claves.map((k) => mapa[k]).filter(Boolean).join(', ');
-  KK.TELAS = { algodon: 'Algodón', lino: 'Lino', denim: 'Denim', punto: 'Lana o punto', cuero: 'Cuero', seda: 'Seda o satín', sintetico: 'Sintético' };
+  KK.TELAS = { algodon: 'Algodón', lino: 'Lino', denim: 'Denim', punto: 'Lana o punto', cuero: 'Cuero', seda: 'Seda o satín', nylon: 'Nylon o lycra', sintetico: 'Sintético' };
   KK.CON_LARGO = ['vestidos', 'faldas', 'pantalones', 'jeans'];
   KK.CLIMAS = { calido: 'Cálido', templado: 'Templado', frio: 'Frío', lluvia: 'Lluvia' };
   KK.CARAS = { frente: 'Frente' };
@@ -63,6 +72,7 @@
     jeans: { frente: 'Botón cerrado y piernas rectas, sin dobleces.', espalda: 'Que se vean los bolsillos traseros.', lado: 'Desgastado, bordado o bota.' },
     faldas: { frente: 'Pretina recta arriba y vuelo abierto.', espalda: 'Muestra cierre o bolsillos.', lado: 'Detalle de tablas o tela.' },
     chaquetas: { frente: 'Mangas a los lados. Abierta si la usas abierta.', espalda: 'Espalda completa, capucha hacia arriba.', lado: 'Parche, cierre o forro.' },
+    medias: { frente: 'El par estirado, una al lado de la otra, puntas hacia abajo. Si son veladas, sobre un fondo que contraste.', espalda: 'Costura trasera, si tiene.', lado: 'Detalle del encaje o del tejido.' },
     zapatos: { frente: 'El par junto, puntas hacia ti, cámara a la altura del piso.', espalda: 'El par visto desde los talones.', lado: 'Un zapato de perfil.' },
     bolsos: { frente: 'De pie, con la correa hacia arriba.', espalda: 'La cara de atrás.', lado: 'Interior o herraje.' },
     accesorios: { frente: 'Solo la pieza, bien iluminada y centrada.', espalda: 'Solo si cambia por detrás.', lado: 'Detalle o cierre.' },
@@ -127,6 +137,9 @@
   // Caja donde la prenda cae sobre la silueta la primera vez
   KK.cajaDe = (p) => {
     if (p.caja) return p.caja;
+    if (p.categoria === 'medias') { // se apoyan en los pies y suben hasta donde diga su tipo
+      const r = p.proporcion || 1.8, sube = SUBE[p.tipo] || 630, w = Math.min((838 - sube) / r, sube < 400 ? 150 : 116); return { x: 200 - w / 2, y: sube < 400 ? sube : 838 - w * r, w, r };
+    }
     const [x, y, w] = (p.categoria === 'accesorios' && KK.ZONAS[p.zona]?.[1]) || KK.CATEGORIAS[p.categoria].caja;
     return { x, y, w, r: p.proporcion || 1.2 };
   };

@@ -13,10 +13,10 @@
     clave: 'La clave no coincide con la de tu servidor.', 'sin-clave': 'Al servidor le falta el secreto CLAVE (mínimo 12 caracteres).', 'sin-ai': 'Al servidor le falta el binding de Workers AI con el nombre AI.',
     cupo: 'Se acabó el cupo gratuito de hoy. Vuelve a las 7 p. m. de Colombia, cuando se renueva.', filtro: 'El filtro del modelo rechazó la imagen. Prueba con otra foto o con otras prendas.', tamano: 'Las fotos pesan demasiado.', vacio: 'El modelo no devolvió una imagen. Inténtalo otra vez.',
   };
-  const TIPO = { tops: 'top', pantalones: 'trousers', jeans: 'jeans', faldas: 'skirt or shorts', vestidos: 'dress', chaquetas: 'jacket worn open over the top', zapatos: 'shoes', bolsos: 'bag', accesorios: 'accessory' };
+  const TIPO = { tops: 'top', pantalones: 'trousers', jeans: 'jeans', faldas: 'skirt or shorts', vestidos: 'dress', chaquetas: 'jacket worn open over the top', medias: 'socks', zapatos: 'shoes', bolsos: 'bag', accesorios: 'accessory' };
 
   const LARGO = { corto: 'short length, above the knee', medio: 'midi length, between knee and mid-calf', largo: 'full length, down to the ankles' };
-  const TELA = { algodon: 'cotton', lino: 'linen', denim: 'denim', punto: 'knit wool', cuero: 'leather', seda: 'silk satin', sintetico: 'synthetic fabric' };
+  const TELA = { algodon: 'cotton', lino: 'linen', denim: 'denim', punto: 'knit wool', cuero: 'leather', seda: 'silk satin', nylon: 'nylon and elastane', sintetico: 'synthetic fabric' };
 
   /* ---------- Medidor de cupo (estimado, cuenta lo generado en este dispositivo) ---------- */
   // Tarifa oficial de Cloudflare en neuronas: [por imagen creada (se cobra mínimo 1 megapíxel), por megapíxel de cada foto enviada]
@@ -130,7 +130,7 @@
       for (const [i, p] of g0.entries()) { const im = await KK.imagen.cargar(await A.url(p.fotos.frente)); const k = Math.min((cw - 16) / im.naturalWidth, (ch - 16) / im.naturalHeight), w = im.naturalWidth * k, a = im.naturalHeight * k; g.drawImage(im, (i % col) * cw + (cw - w) / 2, Math.floor(i / col) * ch + (ch - a) / 2, w, a); }
       salen.push(c);
     }
-    const ropa = l.map((p) => `${KK.tipoDe(p) ? KK.tipoDe(p)[1] + (p.categoria === 'chaquetas' ? ' worn open over the top' : '') : TIPO[p.categoria] || 'garment'} "${p.nombre}"${p.colores?.length ? ` (colors ${p.colores.slice(0, 3).join(', ')})` : ''}${p.tela ? `, made of ${TELA[p.tela]}` : ''}${p.largo && KK.CON_LARGO.includes(p.categoria) ? `, ${LARGO[p.largo]}` : ''}`).join('; ');
+    const ropa = l.map((p) => `${KK.tipoDe(p) ? KK.tipoDe(p)[1] + (p.categoria === 'chaquetas' ? ' worn open over the top' : '') : TIPO[p.categoria] || 'garment'} "${p.nombre}"${p.categoria === 'medias' ? `${p.disenos?.length ? `, ${p.disenos.map((x) => KK.DISENOS[x]?.[1]).filter(Boolean).join(', ')}` : ''}, worn on both legs, going into the shoes and under any skirt or trousers${KK.transparencia(p) < 1 ? ', see-through so the skin shows softly' : ''}` : ''}${p.colores?.length ? ` (colors ${p.colores.slice(0, 3).join(', ')})` : ''}${p.tela ? `, made of ${TELA[p.tela]}` : ''}${p.largo && KK.CON_LARGO.includes(p.categoria) ? `, ${LARGO[p.largo]}` : ''}`).join('; ');
     const prompt = `${real ? 'Photorealistic full-body fashion photo of the same person shown in the first image. The second image is a close-up of their face: keep the same face, hairstyle, skin tone and body shape.' : 'Polished full-body fashion illustration of the same adult character wearing the same outfit as in the first image. Keep the face, hairstyle and skin tone, and keep the silhouette, cut and length of every garment as drawn there.'} They are fully dressed, wearing exactly the garments shown in the remaining reference images: ${ropa}. ${real ? 'Replace the clothes from the first image. ' : ''}Match each garment's color, print, length, width and shape, with natural fabric folds and fit. Wide or full-length trousers stay wide and full-length, falling over the shoes. Do not tuck, cuff, shorten or restyle anything. One person only, standing, front view, head to shoes visible, soft even studio light, no text. The whole background, wall and floor alike, is one solid flat color ${KK.fondoSim()}, seamless and uniform from edge to edge, with only a faint contact shadow under the shoes.`;
     return { prompt, imagenes: salen };
   };
