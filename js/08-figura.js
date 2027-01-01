@@ -80,8 +80,11 @@
 
   KK.tarjetaPrenda = (p, { accion = 'ver-prenda', extra = '' } = {}) => `<article class="prenda${p.estado === 'lavanderia' ? ' lavando' : ''}"><button type="button" class="prenda-foto" data-accion="${accion}" data-id="${esc(p.id)}" aria-label="${esc(p.nombre)}"><img loading="lazy" alt="" data-ref="${esc(p.fotos.frente)}"></button><div class="prenda-pie"><span class="prenda-nombre">${esc(p.nombre)}</span><button type="button" class="soloico" data-accion="amar-prenda" data-id="${esc(p.id)}" aria-pressed="${!!p.favorito}" aria-label="Favorita">${KK.icono(p.favorito ? 'favoritos' : 'corazon', 20)}</button></div>${p.estado === 'deseo' ? '<span class="sello">Por comprar</span>' : p.estado === 'lavanderia' ? '<span class="sello">En lavandería</span>' : ''}${extra}</article>`;
   // Si el look ya tiene foto generada o subida, se muestra esa, con sus prendas en miniatura
-  const fotoOutfit = (o) => {
-    const ref = KK.simulacionParecida?.(o.piezas, o.peinado)?.refs[0] || o.fotosIA?.[0]; if (!ref) return KK.figura(o.piezas, { peinado: o.peinado });
+  // Un día de la agenda apunta a su outfit: si él tiene foto y las prendas no cambiaron, también sirve
+  KK.fotoLook = (o) => { const de = o.outfit && KK.almacen.uno('outfits', o.outfit); return KK.simulacionParecida?.(o.piezas, o.peinado)?.refs[0] || o.fotosIA?.[0] || (de && !de.vaciado && KK.mismasPrendas(de.piezas || [], o.piezas) && de.fotosIA?.[0]) || ''; };
+  KK.miniLook = (o) => { const ref = KK.fotoLook(o); return ref ? `<img class="mini-look" loading="lazy" alt="" data-ref="${esc(ref)}">` : KK.figura(o.piezas, { peinado: o.peinado }); };
+  const fotoOutfit = KK.fotoOutfit = (o) => {
+    const ref = KK.fotoLook(o); if (!ref) return KK.figura(o.piezas, { peinado: o.peinado });
     return `<img class="con-foto" loading="lazy" alt="" data-ref="${esc(ref)}"><span class="minis">${o.piezas.map((x) => KK.prenda(x.prenda)).filter(Boolean).slice(0, 6).map((p) => `<img alt="" title="${esc(p.nombre)}" data-ref="${esc(p.fotos.frente)}">`).join('')}</span>`;
   };
   KK.tarjetaOutfit = (o, { accion = 'ver-outfit' } = {}) => `<article class="outfit"><button type="button" class="outfit-foto" data-accion="${accion}" data-id="${esc(o.id)}" aria-label="${esc(o.nombre)}">${fotoOutfit(o)}</button><div class="prenda-pie"><span class="prenda-nombre">${esc(o.nombre)}</span><button type="button" class="soloico" data-accion="amar-outfit" data-id="${esc(o.id)}" aria-pressed="${!!o.favorito}" aria-label="Favorito">${KK.icono(o.favorito ? 'favoritos' : 'corazon', 20)}</button></div></article>`;
